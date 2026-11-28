@@ -52,7 +52,7 @@ export class RateItem {
 
     const allowedKinds =
       input.type === RateType.ELECTRICITY
-        ? [RateKind.FLAT, RateKind.TIERED]
+        ? [RateKind.FLAT, RateKind.TIERED, RateKind.PER_HEAD]
         : input.type === RateType.WATER
           ? [RateKind.FLAT, RateKind.TIERED, RateKind.PER_HEAD]
           : FEE_KINDS;

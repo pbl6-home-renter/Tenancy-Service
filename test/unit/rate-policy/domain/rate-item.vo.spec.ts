@@ -66,4 +66,43 @@ describe('RateItem', () => {
       }),
     ).toThrow(TierConfigInvalidException);
   });
+  it.each([RateType.ELECTRICITY, RateType.WATER])(
+    'accepts %s per head, preserving money and person units on reconstitution',
+    (type) => {
+      const props = {
+        type,
+        name: ' Per person ',
+        rateKind: RateKind.PER_HEAD,
+        unitPrice: '100000.50',
+        steps: null,
+        billingUnit: BillingUnit.PERSON,
+      };
+      const item = RateItem.create(props);
+      expect(item.toProps()).toEqual({ ...props, name: 'Per person' });
+      expect(RateItem.reconstitute(item.toProps()).toProps()).toEqual(
+        item.toProps(),
+      );
+      for (const billingUnit of [
+        BillingUnit.KWH,
+        BillingUnit.M3,
+        BillingUnit.ROOM,
+      ]) {
+        expect(() => RateItem.create({ ...props, billingUnit })).toThrow(
+          ValidationException,
+        );
+      }
+      expect(() => RateItem.create({ ...props, unitPrice: null })).toThrow(
+        ValidationException,
+      );
+      expect(() => RateItem.create({ ...props, unitPrice: '1.234' })).toThrow(
+        ValidationException,
+      );
+      expect(() =>
+        RateItem.create({
+          ...props,
+          steps: [{ from: 0, to: null, price: '100' }],
+        }),
+      ).toThrow(ValidationException);
+    },
+  );
 });
