@@ -26,10 +26,6 @@ export class InvoiceCalculatorService {
     const window = this.serviceWindow(input);
     if (!Number.isSafeInteger(input.headCount) || input.headCount < 0)
       throw new ValidationException('Invalid headCount');
-    // EC2 takes precedence over rate configuration errors.
-    if (!input.readings.electricity || !input.readings.water)
-      return { reasonCode: InvoiceBlockReason.READING_MISSING };
-
     const rates = this.resolveRates(input);
     if ('reasonCode' in rates) return rates;
     const breakdown = this.calculateBreakdown(rates, input, window);
@@ -84,12 +80,21 @@ export class InvoiceCalculatorService {
       : input.buildingPolicy?.isActive
         ? input.buildingPolicy
         : null;
-    if (!policy) return { reasonCode: InvoiceBlockReason.RATE_MISSING };
-    const rates = policy.rates
+    const rates = (policy?.rates ?? [])
       .map((rate) => (rate instanceof RateItem ? rate.toProps() : rate))
       .sort(
         (left, right) => this.priority(left.type) - this.priority(right.type),
       );
+    // Only confirmed per-head utilities waive readings. Unknown kinds retain
+    // READING_MISSING precedence over missing/incomplete rate configuration.
+    if (
+      ([RateType.ELECTRICITY, RateType.WATER] as const).some(
+        (type) =>
+          rates.find((rate) => rate.type === type)?.rateKind !==
+            RateKind.PER_HEAD && !input.readings[type],
+      )
+    )
+      return { reasonCode: InvoiceBlockReason.READING_MISSING };
     if (
       ![RateType.ELECTRICITY, RateType.WATER].every((type) =>
         rates.some((rate) => rate.type === type),
@@ -150,7 +155,7 @@ export class InvoiceCalculatorService {
           return { reasonCode: InvoiceBlockReason.HEADCOUNT_ZERO };
         return {
           quantity: InvoiceDecimal.create(input.headCount),
-          prorate: false,
+          prorate: true,
         };
       }
       return {
