@@ -7,6 +7,8 @@ import {
 } from 'shared/domain/value-objects/uuid.vo';
 import { ReadingPeriod } from 'modules/meter-reading/domain/value-objects/reading-period.vo';
 import { InvoiceStatus } from '../enums/invoice-status.enum';
+import { InvoiceAlreadyPaidException } from '../exceptions/invoice-already-paid.exception';
+import { InvoiceNotIssuedException } from '../exceptions/invoice-not-issued.exception';
 import { InvoiceAlreadyIssuedException } from '../exceptions/invoice-already-issued.exception';
 import { InvoiceAlreadyVoidedException } from '../exceptions/invoice-already-voided.exception';
 import { InvoiceNotPendingException } from '../exceptions/invoice-not-pending.exception';
@@ -28,6 +30,8 @@ export class InvoiceEntity extends AggregateRoot {
   private _otherFees: InvoiceOtherFee[];
   private _totalAmount: string;
   private _status: InvoiceStatus;
+  private _paidAt: Date | null;
+  private _paidBy: Uuid | null;
   private _issuedAt: Date | null;
   private _voidReason: string | null;
   private _note: string | null;
@@ -47,6 +51,8 @@ export class InvoiceEntity extends AggregateRoot {
     this._totalAmount = props.totalAmount;
     this._status = props.status;
     this._issuedAt = props.issuedAt;
+    this._paidAt = props.paidAt;
+    this._paidBy = props.paidBy;
     this._voidReason = props.voidReason;
     this._note = props.note;
   }
@@ -74,6 +80,8 @@ export class InvoiceEntity extends AggregateRoot {
       ]),
       status: InvoiceStatus.PENDING,
       issuedAt: null,
+      paidAt: null,
+      paidBy: null,
       voidedInvoiceId: input.voidedInvoiceId ?? null,
       voidReason: null,
       note: null,
@@ -97,9 +105,28 @@ export class InvoiceEntity extends AggregateRoot {
       throw new ValidationException('Invalid invoice status');
     if (
       (props.status === InvoiceStatus.PENDING && props.issuedAt !== null) ||
-      (props.status === InvoiceStatus.ISSUED && props.issuedAt === null)
+      ([InvoiceStatus.ISSUED, InvoiceStatus.PAID].includes(props.status) &&
+        props.issuedAt === null)
     ) {
       throw new ValidationException('Invoice issue time does not match status');
+    }
+    if (props.status === InvoiceStatus.PAID) {
+      if (
+        !(props.paidAt instanceof Date) ||
+        !Number.isFinite(props.paidAt.getTime()) ||
+        props.paidBy === null ||
+        !isValidUuid(props.paidBy) ||
+        !(props.issuedAt instanceof Date) ||
+        !Number.isFinite(props.issuedAt.getTime()) ||
+        props.paidAt < props.issuedAt
+      )
+        throw new ValidationException(
+          'Paid invoice requires a valid paidAt, paidBy and issuedAt',
+        );
+    } else if (props.paidAt !== null || props.paidBy !== null) {
+      throw new ValidationException(
+        'Only a paid invoice can have collection metadata',
+      );
     }
     const values = this.normalize(props);
     const fees = this.normalizeFees(props.otherFees);
@@ -143,6 +170,12 @@ export class InvoiceEntity extends AggregateRoot {
   }
   get issuedAt(): Date | null {
     return this._issuedAt;
+  }
+  get paidAt(): Date | null {
+    return this._paidAt === null ? null : new Date(this._paidAt);
+  }
+  get paidBy(): Uuid | null {
+    return this._paidBy;
   }
   get voidReason(): string | null {
     return this._voidReason;
@@ -191,7 +224,26 @@ export class InvoiceEntity extends AggregateRoot {
     this.record('invoice.issued');
   }
 
+  markPaid(paidBy: Uuid, now = new Date()): void {
+    if (this._status === InvoiceStatus.PAID) return;
+    if (this._status !== InvoiceStatus.ISSUED)
+      throw new InvoiceNotIssuedException();
+    if (
+      !isValidUuid(paidBy) ||
+      !Number.isFinite(now.getTime()) ||
+      now < this._issuedAt!
+    )
+      throw new ValidationException('Invalid collection actor or time');
+    this._status = InvoiceStatus.PAID;
+    this._paidAt = new Date(now);
+    this._paidBy = paidBy;
+    this.touch();
+    this.record('invoice.marked-paid');
+  }
+
   void(reason: string): void {
+    if (this._status === InvoiceStatus.PAID)
+      throw new InvoiceAlreadyPaidException();
     if (this._status === InvoiceStatus.VOID)
       throw new InvoiceAlreadyVoidedException();
     if (
@@ -213,6 +265,8 @@ export class InvoiceEntity extends AggregateRoot {
   }
 
   private requirePending(): void {
+    if (this._status === InvoiceStatus.PAID)
+      throw new InvoiceAlreadyPaidException();
     if (this._status !== InvoiceStatus.PENDING)
       throw this._status === InvoiceStatus.ISSUED
         ? new InvoiceAlreadyIssuedException()

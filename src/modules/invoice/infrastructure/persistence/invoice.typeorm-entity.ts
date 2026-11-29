@@ -27,7 +27,7 @@ const periodTransformer: ValueTransformer = {
 @Index('UQ_invoices_code', ['code'], { unique: true })
 @Index('UQ_invoices_contract_period', ['contractId', 'period'], {
   unique: true,
-  where: "status IN ('pending', 'issued') AND is_deleted = false",
+  where: "status IN ('pending', 'issued', 'paid') AND is_deleted = false",
 })
 @Check('CHK_invoices_period', "period ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'")
 @Check('CHK_invoices_code', "code ~ '^INV-[0-9]{6}-[A-Z0-9]{4}$'")
@@ -40,7 +40,11 @@ const periodTransformer: ValueTransformer = {
 @Check('CHK_invoices_other_fees_array', "jsonb_typeof(other_fees) = 'array'")
 @Check(
   'CHK_invoices_issued_at',
-  "(status = 'pending' AND issued_at IS NULL) OR (status = 'issued' AND issued_at IS NOT NULL) OR status = 'void'",
+  "(status = 'pending' AND issued_at IS NULL) OR (status IN ('issued', 'paid') AND issued_at IS NOT NULL) OR status = 'void'",
+)
+@Check(
+  'CHK_invoices_paid',
+  "(status = 'paid' AND paid_at IS NOT NULL AND paid_by IS NOT NULL AND paid_at >= issued_at) OR (status <> 'paid' AND paid_at IS NULL AND paid_by IS NULL)",
 )
 export class InvoiceTypeormEntity extends AbstractEntity {
   @Column({ type: 'uuid' })
@@ -87,6 +91,12 @@ export class InvoiceTypeormEntity extends AbstractEntity {
 
   @Column({ type: 'timestamptz', nullable: true })
   issuedAt: Date | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  paidAt: Date | null;
+
+  @Column({ type: 'uuid', nullable: true })
+  paidBy: Uuid | null;
 
   @Column({ type: 'uuid', nullable: true })
   @ForeignKey(() => InvoiceTypeormEntity, 'id', {

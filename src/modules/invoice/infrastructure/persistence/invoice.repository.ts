@@ -69,7 +69,11 @@ export class TypeOrmInvoiceRepository implements InvoiceRepository {
       .andWhere('invoice.period = :period', { period })
       .andWhere('invoice.isDeleted = false')
       .andWhere('invoice.status IN (:...statuses)', {
-        statuses: [InvoiceStatus.PENDING, InvoiceStatus.ISSUED],
+        statuses: [
+          InvoiceStatus.PENDING,
+          InvoiceStatus.ISSUED,
+          InvoiceStatus.PAID,
+        ],
       })
       .getOne();
     return raw ? InvoiceMapper.toDomain(raw) : null;

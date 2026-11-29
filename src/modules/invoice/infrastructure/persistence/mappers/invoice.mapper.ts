@@ -16,6 +16,8 @@ export class InvoiceMapper {
       totalAmount: raw.totalAmount,
       status: raw.status,
       issuedAt: raw.issuedAt,
+      paidAt: raw.paidAt,
+      paidBy: raw.paidBy,
       voidedInvoiceId: raw.voidedInvoiceId,
       voidReason: raw.voidReason,
       note: raw.note,
@@ -37,6 +39,8 @@ export class InvoiceMapper {
     raw.totalAmount = invoice.totalAmount;
     raw.status = invoice.status;
     raw.issuedAt = invoice.issuedAt;
+    raw.paidAt = invoice.paidAt;
+    raw.paidBy = invoice.paidBy;
     raw.voidedInvoiceId = invoice.voidedInvoiceId;
     raw.voidReason = invoice.voidReason;
     raw.note = invoice.note;

@@ -80,6 +80,8 @@ describe('InvoiceEntity', () => {
         otherFees: [],
         totalAmount: '99',
         status: InvoiceStatus.PENDING,
+        paidAt: null,
+        paidBy: null,
         issuedAt: null,
         voidedInvoiceId: null,
         voidReason: null,
