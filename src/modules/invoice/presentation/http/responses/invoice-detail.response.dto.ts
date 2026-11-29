@@ -21,6 +21,7 @@ export class InvoiceDetailResponseDto {
   @ApiProperty({ type: [Object] }) otherFees: InvoiceOtherFee[];
   @ApiProperty({ type: String }) totalAmount: string;
   @ApiProperty({ enum: InvoiceStatus }) invoiceStatus: InvoiceStatus;
+  @ApiProperty({ type: Date, nullable: true }) paidAt: Date | null;
   @ApiProperty({ type: Date, nullable: true }) issuedAt: Date | null;
   @ApiProperty({ format: 'uuid', nullable: true }) voidedInvoiceId: Uuid | null;
   @ApiPropertyOptional({ nullable: true }) voidReason?: string | null;
@@ -43,6 +44,7 @@ export class InvoiceDetailResponseDto {
       totalAmount: invoice.totalAmount,
       invoiceStatus: invoice.status,
       issuedAt: invoice.issuedAt,
+      paidAt: invoice.paidAt,
       voidedInvoiceId: invoice.voidedInvoiceId,
       voidReason: invoice.voidReason,
       note: invoice.note,

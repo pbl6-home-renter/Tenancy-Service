@@ -11,8 +11,9 @@ export class InvoiceMyListResponseDto implements InvoiceMyListView {
   @ApiProperty() roomName: string;
   @ApiProperty({ example: '2026-10' }) period: string;
   @ApiProperty({ type: String }) totalAmount: string;
-  @ApiProperty({ enum: [InvoiceStatus.ISSUED] })
-  invoiceStatus: InvoiceStatus.ISSUED;
+  @ApiProperty({ enum: [InvoiceStatus.ISSUED, InvoiceStatus.PAID] })
+  invoiceStatus: InvoiceStatus.ISSUED | InvoiceStatus.PAID;
+  @ApiProperty({ type: Date, nullable: true }) paidAt: Date | null;
   @ApiProperty({ type: Date }) issuedAt: Date;
 
   static fromView(view: InvoiceMyListView): InvoiceMyListResponseDto {

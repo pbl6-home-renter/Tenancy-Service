@@ -81,6 +81,7 @@ export class TypeOrmInvoiceReadAdapter implements InvoiceReadPort {
       .addSelect('invoice.totalAmount', 'totalAmount')
       .addSelect('invoice.status', 'invoiceStatus')
       .addSelect('invoice.issuedAt', 'issuedAt')
+      .addSelect('invoice.paidAt', 'paidAt')
       .offset((options.pageNo - 1) * options.pageSize)
       .limit(options.pageSize)
       .getRawMany<InvoiceListRow>();
@@ -119,8 +120,8 @@ export class TypeOrmInvoiceReadAdapter implements InvoiceReadPort {
       .innerJoin(RoomTypeormEntity, 'room', 'room.id = contract.roomId')
       .where('invoice.isDeleted = false')
       .andWhere('contract.isDeleted = false')
-      .andWhere('invoice.status = :issuedStatus', {
-        issuedStatus: InvoiceStatus.ISSUED,
+      .andWhere('invoice.status IN (:...visibleStatuses)', {
+        visibleStatuses: [InvoiceStatus.ISSUED, InvoiceStatus.PAID],
       });
     applyContractTenantAccess(query, tenantId);
     if (options.filter?.contractId)
@@ -148,6 +149,7 @@ export class TypeOrmInvoiceReadAdapter implements InvoiceReadPort {
       .addSelect('invoice.totalAmount', 'totalAmount')
       .addSelect('invoice.status', 'invoiceStatus')
       .addSelect('invoice.issuedAt', 'issuedAt')
+      .addSelect('invoice.paidAt', 'paidAt')
       .offset((options.pageNo - 1) * options.pageSize)
       .limit(options.pageSize)
       .getRawMany<InvoiceMyListView>();
@@ -173,8 +175,8 @@ export class TypeOrmInvoiceReadAdapter implements InvoiceReadPort {
     const query = this.detailQuery()
       .addSelect(landlordLockedSql('contract'), 'landlordLocked')
       .andWhere('invoice.id = :id', { id })
-      .andWhere('invoice.status = :issuedStatus', {
-        issuedStatus: InvoiceStatus.ISSUED,
+      .andWhere('invoice.status IN (:...visibleStatuses)', {
+        visibleStatuses: [InvoiceStatus.ISSUED, InvoiceStatus.PAID],
       })
       .andWhere('contract.isDeleted = false');
     applyContractTenantAccess(query, tenantId);

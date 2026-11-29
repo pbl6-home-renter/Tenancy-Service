@@ -125,7 +125,9 @@ export class TypeOrmMeterReadingRepository
         'invoice.contractId = contract.id',
       )
       .where('invoice.period = :period', { period })
-      .andWhere('invoice.status = :status', { status: 'issued' })
+      .andWhere('invoice.status IN (:...statuses)', {
+        statuses: ['issued', 'paid'],
+      })
       .andWhere('invoice.isDeleted = false')
       .andWhere('contract.roomId = :roomId', { roomId })
       .getExists();

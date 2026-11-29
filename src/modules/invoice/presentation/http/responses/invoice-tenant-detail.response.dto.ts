@@ -1,3 +1,4 @@
+import { InvoiceStatus } from '../../../domain/enums/invoice-status.enum';
 import { ApiProperty, OmitType } from '@nestjs/swagger';
 import { InvoiceDetailView } from '../../../application/ports/invoice-read.port';
 import { InvoiceDetailResponseDto } from './invoice-detail.response.dto';
@@ -6,6 +7,9 @@ export class InvoiceTenantDetailResponseDto extends OmitType(
   InvoiceDetailResponseDto,
   ['voidReason'] as const,
 ) {
+  @ApiProperty({ enum: [InvoiceStatus.ISSUED, InvoiceStatus.PAID] })
+  declare invoiceStatus: InvoiceStatus.ISSUED | InvoiceStatus.PAID;
+
   @ApiProperty({ type: Boolean }) landlordLocked: boolean;
 
   static fromView(view: InvoiceDetailView): InvoiceTenantDetailResponseDto {

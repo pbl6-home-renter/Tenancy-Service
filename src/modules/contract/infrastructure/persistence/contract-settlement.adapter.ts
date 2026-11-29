@@ -17,7 +17,7 @@ export class ContractSettlementAdapter implements ContractSettlementPort {
     const row = await context.manager
       .createQueryBuilder()
       .select(
-        "bool_or(invoice.status = 'issued') AND NOT bool_or(invoice.status = 'pending')",
+        "bool_or(invoice.status IN ('issued', 'paid')) AND NOT bool_or(invoice.status = 'pending')",
         'settled',
       )
       .from('invoices', 'invoice')

@@ -25,7 +25,8 @@ export interface InvoiceMyListView {
   roomName: string;
   period: string;
   totalAmount: string;
-  invoiceStatus: InvoiceStatus.ISSUED;
+  invoiceStatus: InvoiceStatus.ISSUED | InvoiceStatus.PAID;
+  paidAt: Date | null;
   issuedAt: Date;
 }
 
@@ -40,6 +41,7 @@ export interface InvoiceListView {
   period: string;
   totalAmount: string;
   invoiceStatus: InvoiceStatus;
+  paidAt: Date | null;
   issuedAt: Date | null;
 }
 

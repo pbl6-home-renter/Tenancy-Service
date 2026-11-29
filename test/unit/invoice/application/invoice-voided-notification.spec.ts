@@ -56,6 +56,8 @@ function setup(
     otherFees: [],
     totalAmount: '100',
     status,
+    paidAt: null,
+    paidBy: null,
     issuedAt: status === InvoiceStatus.PENDING ? null : new Date(issuedAt),
     voidedInvoiceId: null,
     voidReason: status === InvoiceStatus.VOID ? 'Already cancelled' : null,

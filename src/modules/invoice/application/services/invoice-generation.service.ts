@@ -69,7 +69,11 @@ export class InvoiceGenerationService {
       command.period.value,
       context,
     );
-    if (open?.status === InvoiceStatus.ISSUED) return null;
+    if (
+      open &&
+      [InvoiceStatus.ISSUED, InvoiceStatus.PAID].includes(open.status)
+    )
+      return null;
 
     const calculation = await this.calculationLoader.calculate(
       contract,

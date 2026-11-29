@@ -18,6 +18,7 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
+import { InvoiceMarkPaidCommand } from '../../../application/commands/invoice-mark-paid/invoice-mark-paid.command';
 import { InvoiceCancelCommand } from '../../../application/commands/invoice-cancel/invoice-cancel.command';
 import { InvoiceGenerateCommand } from '../../../application/commands/invoice-generate/invoice-generate.command';
 import { InvoiceGenerateResult } from '../../../application/commands/invoice-generate/invoice-generate.result';
@@ -191,6 +192,33 @@ export class InvoiceController {
       InvoiceEntity
     >(request.toCommand(invoiceId, user.id));
     return InvoiceUpdateResponseDto.fromDomain(invoice);
+  }
+
+  @Post(':invoiceId/mark-paid')
+  @HttpCode(HttpStatus.OK)
+  @ResponseCode('INVOICE_MARKED_PAID')
+  @ApiOperation({
+    operationId: 'postInvoicesInvoiceidMarkPaid',
+    summary: 'Record invoice collection outside the app',
+  })
+  @ApiSuccessResponse({
+    status: HttpStatus.OK,
+    code: 'INVOICE_MARKED_PAID',
+    dataDto: InvoiceDetailResponseDto,
+  })
+  async markPaid(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('invoiceId', ParseUUIDPipe) invoiceId: Uuid,
+  ): Promise<InvoiceDetailResponseDto> {
+    const invoice = await this.commands.execute<
+      InvoiceMarkPaidCommand,
+      InvoiceEntity
+    >(new InvoiceMarkPaidCommand(invoiceId, user.id));
+    const view = await this.queries.execute<
+      InvoiceDetailQuery,
+      InvoiceDetailView
+    >(new InvoiceDetailQuery(invoiceId, user.id, user.role));
+    return InvoiceDetailResponseDto.fromView({ ...view, invoice });
   }
 
   @Post(':invoiceId/cancel-invoice')
