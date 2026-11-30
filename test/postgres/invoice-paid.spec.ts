@@ -1,3 +1,4 @@
+import { AddInvoiceIssuedTenantSnapshot1796051033583 } from 'database/migrations/1796051033583-AddInvoiceIssuedTenantSnapshot';
 import { memoryPostgres } from '../support/postgres-memory';
 import { CreateInvoicesTable1793867200921 } from 'database/migrations/1793867200921-CreateInvoicesTable';
 import { AddInvoicePaid1796000000000 } from 'database/migrations/1796000000000-AddInvoicePaid';
@@ -71,6 +72,9 @@ describe('P13-07 migration and invoice queries on disposable PostgreSQL', () => 
       "CREATE FUNCTION uuid_generate_v4() RETURNS uuid LANGUAGE SQL AS 'SELECT gen_random_uuid()'",
     );
     await new CreateInvoicesTable1793867200921().up(
+      db.source.createQueryRunner(),
+    );
+    await new AddInvoiceIssuedTenantSnapshot1796051033583().up(
       db.source.createQueryRunner(),
     );
     await db.postgres.query(

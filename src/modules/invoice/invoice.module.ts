@@ -30,6 +30,9 @@ import { InvoiceIdempotencyTypeormEntity } from './infrastructure/persistence/in
 import { TypeOrmInvoiceReadAdapter } from './infrastructure/persistence/invoice-read.adapter';
 import { InvoiceTypeormEntity } from './infrastructure/persistence/invoice.typeorm-entity';
 import { INVOICE_DI_TOKEN } from './invoice.di-token';
+import { InvoicePaymentInternalController } from './presentation/http/controllers/invoice-payment-internal.controller';
+import { InvoicePaymentContextQueryHandler } from './application/queries/invoice-payment-context/invoice-payment-context.query.handler';
+import { TypeOrmInvoicePaymentContextAdapter } from './infrastructure/persistence/invoice-payment-context.adapter';
 
 @Module({
   imports: [
@@ -45,8 +48,18 @@ import { INVOICE_DI_TOKEN } from './invoice.di-token';
     MeterReadingModule,
     OutboxModule,
   ],
-  controllers: [InvoiceController, InvoiceMyController],
+  controllers: [
+    InvoiceController,
+    InvoiceMyController,
+    InvoicePaymentInternalController,
+  ],
   providers: [
+    InvoicePaymentContextQueryHandler,
+    TypeOrmInvoicePaymentContextAdapter,
+    {
+      provide: INVOICE_DI_TOKEN.PAYMENT_CONTEXT,
+      useExisting: TypeOrmInvoicePaymentContextAdapter,
+    },
     InvoiceCalculatorService,
     InvoiceCalculationLoaderService,
     InvoiceGenerationService,

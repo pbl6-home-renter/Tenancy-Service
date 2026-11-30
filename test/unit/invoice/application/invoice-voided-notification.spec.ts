@@ -58,6 +58,7 @@ function setup(
     status,
     paidAt: null,
     paidBy: null,
+    issuedTenantIds: null,
     issuedAt: status === InvoiceStatus.PENDING ? null : new Date(issuedAt),
     voidedInvoiceId: null,
     voidReason: status === InvoiceStatus.VOID ? 'Already cancelled' : null,

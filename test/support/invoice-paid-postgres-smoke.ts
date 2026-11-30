@@ -1,3 +1,4 @@
+import { AddInvoiceIssuedTenantSnapshot1796051033583 } from 'database/migrations/1796051033583-AddInvoiceIssuedTenantSnapshot';
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -104,6 +105,9 @@ async function main() {
       'PostgreSQL migration up/down/up: passed; legacy invoice preserved',
     );
 
+    await new AddInvoiceIssuedTenantSnapshot1796051033583().up(
+      source.createQueryRunner(),
+    );
     const invoices = new TypeOrmInvoiceRepository(
       source.getRepository(InvoiceTypeormEntity),
     );

@@ -33,6 +33,7 @@ export class InvoiceEntity extends AggregateRoot {
   private _paidAt: Date | null;
   private _paidBy: Uuid | null;
   private _issuedAt: Date | null;
+  private _issuedTenantIds: Uuid[] | null;
   private _voidReason: string | null;
   private _note: string | null;
 
@@ -51,6 +52,8 @@ export class InvoiceEntity extends AggregateRoot {
     this._totalAmount = props.totalAmount;
     this._status = props.status;
     this._issuedAt = props.issuedAt;
+    this._issuedTenantIds =
+      props.issuedTenantIds === null ? null : [...props.issuedTenantIds];
     this._paidAt = props.paidAt;
     this._paidBy = props.paidBy;
     this._voidReason = props.voidReason;
@@ -80,6 +83,7 @@ export class InvoiceEntity extends AggregateRoot {
       ]),
       status: InvoiceStatus.PENDING,
       issuedAt: null,
+      issuedTenantIds: null,
       paidAt: null,
       paidBy: null,
       voidedInvoiceId: input.voidedInvoiceId ?? null,
@@ -103,6 +107,15 @@ export class InvoiceEntity extends AggregateRoot {
     }
     if (!Object.values(InvoiceStatus).includes(props.status))
       throw new ValidationException('Invalid invoice status');
+    if (
+      props.issuedTenantIds !== null &&
+      (props.issuedAt === null ||
+        !Array.isArray(props.issuedTenantIds) ||
+        props.issuedTenantIds.some((id) => !isValidUuid(id)) ||
+        new Set(props.issuedTenantIds.map((id) => id.toLowerCase())).size !==
+          props.issuedTenantIds.length)
+    )
+      throw new ValidationException('Invalid issued tenant snapshot');
     if (
       (props.status === InvoiceStatus.PENDING && props.issuedAt !== null) ||
       ([InvoiceStatus.ISSUED, InvoiceStatus.PAID].includes(props.status) &&
@@ -171,6 +184,9 @@ export class InvoiceEntity extends AggregateRoot {
   get issuedAt(): Date | null {
     return this._issuedAt;
   }
+  get issuedTenantIds(): readonly Uuid[] | null {
+    return this._issuedTenantIds === null ? null : [...this._issuedTenantIds];
+  }
   get paidAt(): Date | null {
     return this._paidAt === null ? null : new Date(this._paidAt);
   }
@@ -215,9 +231,17 @@ export class InvoiceEntity extends AggregateRoot {
     this.record('invoice.updated');
   }
 
-  issue(now = new Date()): void {
+  issue(now = new Date(), tenantIds: readonly Uuid[] = []): void {
     if (this._status !== InvoiceStatus.PENDING)
       throw new InvoiceNotPendingException();
+    if (
+      !Number.isFinite(now.getTime()) ||
+      tenantIds.some((id) => !isValidUuid(id))
+    )
+      throw new ValidationException('Invalid issue time or tenant snapshot');
+    this._issuedTenantIds = [
+      ...new Set(tenantIds.map((id) => id.toLowerCase() as Uuid)),
+    ];
     this._status = InvoiceStatus.ISSUED;
     this._issuedAt = new Date(now);
     this.touch();
