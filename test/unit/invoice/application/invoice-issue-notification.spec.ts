@@ -2,7 +2,7 @@ import { InvoiceNotificationCodeConstant } from 'modules/invoice/domain/constant
 import { ContractMember } from 'modules/contract/domain/entities/contract-member.entity';
 import { ContractMemberRepository } from 'modules/contract/domain/repositories/contract-member.repository';
 import { InvoiceIssueItemService } from 'modules/invoice/application/services/invoice-issue-item.service';
-import { InvoiceOwnershipService } from 'modules/invoice/application/services/invoice-ownership.service';
+import { ContractRepository } from 'modules/contract/domain/repositories/contract.repository';
 import { InvoicePersistenceService } from 'modules/invoice/application/services/invoice-persistence.service';
 import { InvoiceEntity } from 'modules/invoice/domain/entities/invoice.entity';
 import { InvoiceStatus } from 'modules/invoice/domain/enums/invoice-status.enum';
@@ -29,6 +29,7 @@ function pendingInvoice(): InvoiceEntity {
     paidAt: null,
     paidBy: null,
     issuedAt: null,
+    issuedTenantIds: null,
     voidedInvoiceId: null,
     voidReason: null,
     note: null,
@@ -55,6 +56,7 @@ function setup(membersAtIssue: ContractMember[]) {
   const landlordId = generateUuid();
   const context: TransactionContext = { kind: 'transaction' };
   const invoices = {
+    findById: jest.fn(async () => invoice),
     findByIdForUpdate: jest.fn(async () => invoice),
     save: jest.fn(async () => undefined),
   } as unknown as InvoiceRepository;
@@ -69,18 +71,27 @@ function setup(membersAtIssue: ContractMember[]) {
       work(context),
     ),
   } as unknown as IUnitOfWork;
-  const ownership = {
-    isOwnedByLandlord: jest.fn(async () => true),
-  } as unknown as InvoiceOwnershipService;
+  const contracts = {
+    findByIdForUpdate: jest.fn(async () => ({ landlordId })),
+  } as unknown as ContractRepository;
   const persistence = new InvoicePersistenceService(invoices, outbox);
   const service = new InvoiceIssueItemService(
     invoices,
     unitOfWork,
     persistence,
-    ownership,
+    contracts,
     members,
   );
-  return { invoice, landlordId, context, invoices, outbox, members, service };
+  return {
+    invoice,
+    landlordId,
+    context,
+    invoices,
+    outbox,
+    members,
+    contracts,
+    service,
+  };
 }
 
 describe('InvoiceIssueItemService notification', () => {
@@ -106,6 +117,7 @@ describe('InvoiceIssueItemService notification', () => {
       issuedAt,
       state.context,
     );
+    expect(state.invoice.issuedTenantIds).toEqual([tenantId, secondTenantId]);
     expect(state.invoices.save).toHaveBeenCalledWith(
       state.invoice,
       state.context,
@@ -180,5 +192,25 @@ describe('InvoiceIssueItemService notification', () => {
       'invoice.issued',
     ]);
     expect(state.invoice.status).toBe(InvoiceStatus.ISSUED);
+  });
+  it('locks the contract before invoice and reads members only after both locks, excluding landlord', async () => {
+    const state = setup([]);
+    (state.members.findActiveByContractAt as jest.Mock).mockResolvedValue([
+      member(state.landlordId, '2026-11-01'),
+    ]);
+    await state.service.issue(state.invoice.id, state.landlordId);
+    expect(state.contracts.findByIdForUpdate).toHaveBeenCalledWith(
+      state.invoice.contractId,
+      state.context,
+    );
+    const order = (mock: unknown) =>
+      (mock as jest.Mock).mock.invocationCallOrder[0];
+    expect(order(state.contracts.findByIdForUpdate)).toBeLessThan(
+      order(state.invoices.findByIdForUpdate),
+    );
+    expect(order(state.invoices.findByIdForUpdate)).toBeLessThan(
+      order(state.members.findActiveByContractAt),
+    );
+    expect(state.invoice.issuedTenantIds).toEqual([]);
   });
 });

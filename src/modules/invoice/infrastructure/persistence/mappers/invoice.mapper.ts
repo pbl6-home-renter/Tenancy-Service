@@ -16,6 +16,7 @@ export class InvoiceMapper {
       totalAmount: raw.totalAmount,
       status: raw.status,
       issuedAt: raw.issuedAt,
+      issuedTenantIds: raw.issuedTenantIds,
       paidAt: raw.paidAt,
       paidBy: raw.paidBy,
       voidedInvoiceId: raw.voidedInvoiceId,
@@ -39,6 +40,8 @@ export class InvoiceMapper {
     raw.totalAmount = invoice.totalAmount;
     raw.status = invoice.status;
     raw.issuedAt = invoice.issuedAt;
+    raw.issuedTenantIds =
+      invoice.issuedTenantIds === null ? null : [...invoice.issuedTenantIds];
     raw.paidAt = invoice.paidAt;
     raw.paidBy = invoice.paidBy;
     raw.voidedInvoiceId = invoice.voidedInvoiceId;

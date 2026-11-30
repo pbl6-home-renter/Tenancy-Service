@@ -83,6 +83,7 @@ describe('InvoiceEntity', () => {
         paidAt: null,
         paidBy: null,
         issuedAt: null,
+        issuedTenantIds: null,
         voidedInvoiceId: null,
         voidReason: null,
         note: null,

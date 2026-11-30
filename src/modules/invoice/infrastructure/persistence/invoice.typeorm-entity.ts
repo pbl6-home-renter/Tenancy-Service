@@ -39,6 +39,10 @@ const periodTransformer: ValueTransformer = {
 @Check('CHK_invoices_breakdown_array', "jsonb_typeof(breakdown) = 'array'")
 @Check('CHK_invoices_other_fees_array', "jsonb_typeof(other_fees) = 'array'")
 @Check(
+  'CHK_invoices_tenant_snapshot_issued',
+  'issued_tenant_ids IS NULL OR issued_at IS NOT NULL',
+)
+@Check(
   'CHK_invoices_issued_at',
   "(status = 'pending' AND issued_at IS NULL) OR (status IN ('issued', 'paid') AND issued_at IS NOT NULL) OR status = 'void'",
 )
@@ -91,6 +95,9 @@ export class InvoiceTypeormEntity extends AbstractEntity {
 
   @Column({ type: 'timestamptz', nullable: true })
   issuedAt: Date | null;
+
+  @Column({ type: 'uuid', array: true, nullable: true })
+  issuedTenantIds: Uuid[] | null;
 
   @Column({ type: 'timestamptz', nullable: true })
   paidAt: Date | null;

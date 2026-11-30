@@ -46,6 +46,7 @@ export interface InvoiceProps extends InvoiceCalculation {
   totalAmount: string;
   status: InvoiceStatus;
   issuedAt: Date | null;
+  issuedTenantIds: Uuid[] | null;
   paidAt: Date | null;
   paidBy: Uuid | null;
   voidedInvoiceId: Uuid | null;
