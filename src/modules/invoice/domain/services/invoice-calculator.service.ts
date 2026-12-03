@@ -20,6 +20,7 @@ import {
   InvoiceCalculatorResult,
   InvoiceServiceWindow,
 } from './invoice-calculator.types';
+import { InvoiceMeterReadingInput } from './invoice-meter-reading.input';
 
 export class InvoiceCalculatorService {
   calculate(input: InvoiceCalculatorInput): InvoiceCalculatorResult {
@@ -41,7 +42,12 @@ export class InvoiceCalculatorService {
         return { reasonCode: InvoiceBlockReason.TOTAL_NEGATIVE };
       throw error;
     }
-    return { rentAmount, breakdown };
+    return {
+      rentUnitPrice: InvoiceMoney.line(input.contract.rentPrice),
+      rentProrateRatio: window.ratioText,
+      rentAmount,
+      breakdown,
+    };
   }
 
   private serviceWindow(input: InvoiceCalculatorInput): InvoiceServiceWindow {
@@ -130,6 +136,7 @@ export class InvoiceCalculatorService {
     if (priced === null)
       return { reasonCode: InvoiceBlockReason.TIER_CONFIG_INVALID };
     const amount = prorate ? priced.amount.mul(window.ratio) : priced.amount;
+    const reading = this.meterReading(rate, input);
     return {
       type: rate.type,
       name: rate.name,
@@ -142,7 +149,20 @@ export class InvoiceCalculatorService {
       prorateRatio: prorate ? window.ratioText : '1.000000',
       amount: InvoiceMoney.line(amount),
       ...(priced.tierDetail ? { tierDetail: priced.tierDetail } : {}),
+      previousReading: reading?.previousReading ?? null,
+      currentReading: reading?.currentReading ?? null,
+      evidenceMediaIds: reading ? [...reading.evidenceMediaIds] : [],
     };
+  }
+
+  private meterReading(
+    rate: RateItemProps,
+    input: InvoiceCalculatorInput,
+  ): InvoiceMeterReadingInput | null {
+    if (rate.type !== RateType.ELECTRICITY && rate.type !== RateType.WATER)
+      return null;
+    if (rate.rateKind === RateKind.PER_HEAD) return null;
+    return input.readings[rate.type] ?? null;
   }
 
   private quantityForRate(

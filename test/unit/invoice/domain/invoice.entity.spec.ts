@@ -48,7 +48,12 @@ describe('InvoiceEntity', () => {
       contractId: generateUuid(),
       period: '2026-11',
       code: 'INV-202611-A1B2',
-      calculation: { rentAmount: '3000000', breakdown: [] },
+      calculation: {
+        rentUnitPrice: null,
+        rentProrateRatio: null,
+        rentAmount: '3000000',
+        breakdown: [],
+      },
     });
 
     invoice.updateExtras(
@@ -75,6 +80,8 @@ describe('InvoiceEntity', () => {
         contractId: generateUuid(),
         code: 'INV-202611-A1B2',
         period: '2026-11',
+        rentUnitPrice: null,
+        rentProrateRatio: null,
         rentAmount: '100',
         breakdown: [],
         otherFees: [],

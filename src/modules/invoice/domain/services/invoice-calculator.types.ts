@@ -5,6 +5,7 @@ import {
 } from 'modules/rate-policy/domain/value-objects/rate-item.vo';
 import { InvoiceCalculation } from '../entities/invoice.props';
 import { InvoiceBlockReason } from '../enums/invoice-block-reason.enum';
+import { InvoiceMeterReadingInput } from './invoice-meter-reading.input';
 
 interface InvoiceCalculatorPolicy {
   isActive: boolean;
@@ -24,8 +25,8 @@ export interface InvoiceCalculatorInput {
   roomPolicy?: InvoiceCalculatorPolicy | null;
   buildingPolicy?: InvoiceCalculatorPolicy | null;
   readings: {
-    electricity?: { consumption: string } | null;
-    water?: { consumption: string } | null;
+    electricity?: InvoiceMeterReadingInput | null;
+    water?: InvoiceMeterReadingInput | null;
   };
 }
 

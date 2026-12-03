@@ -41,7 +41,12 @@ describe('InvoiceGenerationService invoice preservation', () => {
     const invoice = InvoiceEntity.create({
       contractId,
       period: '2026-11',
-      calculation: { rentAmount: '3000000', breakdown: [] },
+      calculation: {
+        rentUnitPrice: null,
+        rentProrateRatio: null,
+        rentAmount: '3000000',
+        breakdown: [],
+      },
     });
     invoice.updateExtras(
       [{ name: 'One-off fee', amount: '10000' }],
@@ -98,6 +103,8 @@ describe('InvoiceGenerationService invoice preservation', () => {
     s.invoice.pullDomainEvents();
     s.invoices.findOpenByContractPeriod.mockResolvedValue(s.invoice);
     s.calculationLoader.calculate.mockResolvedValue({
+      rentUnitPrice: null,
+      rentProrateRatio: null,
       rentAmount: '1500000.0000',
       breakdown: [],
     });

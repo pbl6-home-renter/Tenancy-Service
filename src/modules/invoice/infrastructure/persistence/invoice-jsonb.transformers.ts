@@ -19,6 +19,9 @@ export const breakdownTransformer: ValueTransformer = {
       ...(line.tierDetail === undefined
         ? {}
         : { tier_detail: line.tierDetail }),
+      previous_reading: line.previousReading,
+      current_reading: line.currentReading,
+      evidence_media_ids: line.evidenceMediaIds,
     })),
   from: (stored: unknown): InvoiceBreakdown => {
     if (!Array.isArray(stored))
@@ -42,6 +45,9 @@ export const breakdownTransformer: ValueTransformer = {
           ...(line.tier_detail === undefined
             ? {}
             : { tierDetail: line.tier_detail }),
+          previousReading: line.previous_reading,
+          currentReading: line.current_reading,
+          evidenceMediaIds: line.evidence_media_ids,
         };
       }),
     );

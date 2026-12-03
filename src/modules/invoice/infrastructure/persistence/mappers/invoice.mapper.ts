@@ -10,6 +10,8 @@ export class InvoiceMapper {
       contractId: raw.contractId,
       code: raw.code,
       period: raw.period.value,
+      rentUnitPrice: raw.rentUnitPrice,
+      rentProrateRatio: raw.rentProrateRatio,
       rentAmount: raw.rentAmount,
       breakdown: raw.breakdown.value,
       otherFees: raw.otherFees.value,
@@ -34,6 +36,8 @@ export class InvoiceMapper {
     raw.contractId = invoice.contractId;
     raw.code = invoice.code.value;
     raw.period = invoice.period;
+    raw.rentUnitPrice = invoice.rentUnitPrice;
+    raw.rentProrateRatio = invoice.rentProrateRatio;
     raw.rentAmount = invoice.rentAmount;
     raw.breakdown = InvoiceBreakdown.create(invoice.breakdown);
     raw.otherFees = InvoiceOtherFees.create(invoice.otherFees);

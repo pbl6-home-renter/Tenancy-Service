@@ -147,7 +147,12 @@ describe('Payment context snapshot and migration on disposable PostgreSQL', () =
     const invoice = InvoiceEntity.create({
       contractId,
       period: `2026-${String(nextMonth++).padStart(2, '0')}`,
-      calculation: { rentAmount: '100', breakdown: [] },
+      calculation: {
+        rentUnitPrice: null,
+        rentProrateRatio: null,
+        rentAmount: '100',
+        breakdown: [],
+      },
     });
     invoice.updateExtras([{ name: 'Other', amount: '99999999999899' }], null);
     await invoices.save(invoice);

@@ -51,6 +51,8 @@ function setup(
     contractId: generateUuid(),
     code: 'INV-202611-A1B2',
     period: '2026-11',
+    rentUnitPrice: null,
+    rentProrateRatio: null,
     rentAmount: '100',
     breakdown: [],
     otherFees: [],

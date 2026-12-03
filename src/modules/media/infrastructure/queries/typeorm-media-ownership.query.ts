@@ -70,15 +70,27 @@ const OWNER_QUERY_BY_TYPE: Readonly<Record<MediaOwnerType, string>> = {
            NULL::text AS status
     FROM meter_readings mr
     LEFT JOIN LATERAL (
+      -- P13-14: active occupants only see periods from their contract start month,
+      -- so a new tenant cannot open the previous tenant's meter photos.
       SELECT c.tenant_id AS user_id
       FROM contracts c
       WHERE c.room_id = mr.room_id AND c.status = 'active' AND c.is_deleted = false
+        AND to_char(c.start_date, 'YYYY-MM') <= mr.period
       UNION
       SELECT cm.tenant_id AS user_id
       FROM contract_members cm
       JOIN contracts c ON c.id = cm.contract_id
       WHERE c.room_id = mr.room_id AND c.status = 'active' AND c.is_deleted = false
+        AND to_char(c.start_date, 'YYYY-MM') <= mr.period
         AND cm.is_deleted = false AND (cm.left_at IS NULL OR cm.left_at > CURRENT_DATE)
+      UNION
+      -- P13-14: tenants snapshotted when the invoice of this room/period was issued
+      -- keep access after moving out. After P14-10 only 'issued' remains.
+      SELECT unnest(i.issued_tenant_ids) AS user_id
+      FROM invoices i
+      JOIN contracts c ON c.id = i.contract_id
+      WHERE c.room_id = mr.room_id AND i.period = mr.period
+        AND i.status IN ('issued', 'paid') AND i.is_deleted = false
     ) p ON true
     WHERE mr.id = $1 AND mr.is_deleted = false
     GROUP BY mr.id
