@@ -7,7 +7,12 @@ function issued() {
   const invoice = InvoiceEntity.create({
     contractId: generateUuid(),
     period: '2026-11',
-    calculation: { rentAmount: '100', breakdown: [] },
+    calculation: {
+      rentUnitPrice: null,
+      rentProrateRatio: null,
+      rentAmount: '100',
+      breakdown: [],
+    },
   });
   invoice.issue(new Date('2026-11-01'));
   invoice.pullDomainEvents();
@@ -20,7 +25,13 @@ describe('Invoice paid invariants', () => {
     invoice.markPaid(generateUuid());
     const operations = [
       () => invoice.updateExtras([], null),
-      () => invoice.recalculate({ rentAmount: '200', breakdown: [] }),
+      () =>
+        invoice.recalculate({
+          rentUnitPrice: null,
+          rentProrateRatio: null,
+          rentAmount: '200',
+          breakdown: [],
+        }),
       () => invoice.void('Incorrect amount'),
     ];
     for (const operation of operations) {
@@ -63,7 +74,13 @@ describe('Invoice paid invariants', () => {
     invoice.markPaid(generateUuid());
     for (const operation of [
       () => invoice.updateExtras([], null),
-      () => invoice.recalculate({ rentAmount: '200', breakdown: [] }),
+      () =>
+        invoice.recalculate({
+          rentUnitPrice: null,
+          rentProrateRatio: null,
+          rentAmount: '200',
+          breakdown: [],
+        }),
       () => invoice.void('Reason'),
     ]) {
       expect(operation).toThrow(

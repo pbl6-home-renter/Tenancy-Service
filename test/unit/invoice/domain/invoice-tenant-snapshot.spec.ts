@@ -5,7 +5,12 @@ function pending() {
   return InvoiceEntity.create({
     contractId: generateUuid(),
     period: '2026-11',
-    calculation: { rentAmount: '100', breakdown: [] },
+    calculation: {
+      rentUnitPrice: null,
+      rentProrateRatio: null,
+      rentAmount: '100',
+      breakdown: [],
+    },
   });
 }
 

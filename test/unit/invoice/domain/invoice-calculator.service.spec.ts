@@ -17,6 +17,15 @@ function rate(type: RateType, unitPrice: string, billingUnit: BillingUnit) {
   });
 }
 
+function reading(consumption: string) {
+  return {
+    previousReading: '100',
+    currentReading: String(100 + Number(consumption)),
+    consumption,
+    evidenceMediaIds: [],
+  };
+}
+
 function input() {
   return {
     period: '2026-11',
@@ -36,8 +45,8 @@ function input() {
       ],
     },
     readings: {
-      electricity: { consumption: '10' },
-      water: { consumption: '2' },
+      electricity: reading('10'),
+      water: reading('2'),
     },
   };
 }
@@ -111,7 +120,7 @@ describe('P13-12 per-head utilities', () => {
           isActive: true,
           rates: [value.roomPolicy.rates[1], perHead(RateType.WATER)],
         },
-        readings: { electricity: { consumption: '10' } },
+        readings: { electricity: reading('10') },
       });
       expect(result.breakdown).toMatchObject([
         {
@@ -224,7 +233,7 @@ describe('P13-12 per-head utilities', () => {
         ...value,
         roomPolicy: { isActive: true, rates: [perHead(RateType.WATER)] },
         buildingPolicy: value.roomPolicy,
-        readings: { electricity: { consumption: '10' } },
+        readings: { electricity: reading('10') },
       }),
     ).toEqual({ reasonCode: InvoiceBlockReason.RATE_MISSING });
     // Building per-head rates cannot waive readings required by an active room policy.
@@ -280,7 +289,7 @@ describe('P13-12 per-head utilities', () => {
       new InvoiceCalculatorService().calculate({
         ...value,
         roomPolicy,
-        readings: { electricity: { consumption: '10' } },
+        readings: { electricity: reading('10') },
       }),
     ).toEqual({ reasonCode: InvoiceBlockReason.TIER_CONFIG_INVALID });
   });

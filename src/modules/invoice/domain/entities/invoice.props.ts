@@ -25,6 +25,10 @@ export interface InvoiceLine {
   prorateRatio: string;
   amount: string;
   tierDetail?: InvoiceTierDetail[];
+  /** Meter snapshot; null for per-head utilities, other fees and legacy lines. */
+  previousReading: string | null;
+  currentReading: string | null;
+  evidenceMediaIds: Uuid[];
 }
 
 export interface InvoiceOtherFee {
@@ -33,6 +37,10 @@ export interface InvoiceOtherFee {
 }
 
 export interface InvoiceCalculation {
+  /** Contract rent at generation time; null on invoices generated before P13-14. */
+  rentUnitPrice: string | null;
+  /** Occupancy ratio applied to rent (same format as prorateRatio); null on legacy invoices. */
+  rentProrateRatio: string | null;
   rentAmount: string;
   breakdown: InvoiceLine[];
 }

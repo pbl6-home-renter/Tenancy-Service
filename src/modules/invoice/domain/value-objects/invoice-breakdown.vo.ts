@@ -2,6 +2,7 @@ import { BillingUnit } from 'modules/rate-policy/domain/enums/billing-unit.enum'
 import { RateKind } from 'modules/rate-policy/domain/enums/rate-kind.enum';
 import { RateType } from 'modules/rate-policy/domain/enums/rate-type.enum';
 import { ValidationException } from 'shared/domain/exceptions/validation.exception';
+import { isValidUuid, Uuid } from 'shared/domain/value-objects/uuid.vo';
 import { InvoiceLine, InvoiceTierDetail } from '../entities/invoice.props';
 import { InvoiceMoney } from './invoice-money.vo';
 import { InvoiceServiceDate } from './invoice-service-date.vo';
@@ -35,7 +36,14 @@ export class InvoiceBreakdown {
       typeof line.serviceStart !== 'string' ||
       typeof line.serviceEnd !== 'string' ||
       typeof line.prorateRatio !== 'string' ||
-      typeof line.amount !== 'string'
+      typeof line.amount !== 'string' ||
+      !this.isOptionalReading(line.previousReading) ||
+      !this.isOptionalReading(line.currentReading) ||
+      (line.evidenceMediaIds !== undefined &&
+        (!Array.isArray(line.evidenceMediaIds) ||
+          !line.evidenceMediaIds.every(
+            (id) => typeof id === 'string' && isValidUuid(id),
+          )))
     )
       throw new ValidationException('Invalid invoice breakdown line');
     InvoiceServiceDate.create(line.serviceStart);
@@ -60,6 +68,10 @@ export class InvoiceBreakdown {
       prorateRatio: line.prorateRatio,
       amount: InvoiceMoney.line(line.amount),
       ...(tierDetail === undefined ? {} : { tierDetail }),
+      // Lines stored before P13-14 have no meter snapshot.
+      previousReading: (line.previousReading as string | undefined) ?? null,
+      currentReading: (line.currentReading as string | undefined) ?? null,
+      evidenceMediaIds: [...((line.evidenceMediaIds as Uuid[]) ?? [])],
     };
   }
 
@@ -88,6 +100,13 @@ export class InvoiceBreakdown {
         amount: InvoiceMoney.line(tier.amount),
       };
     });
+  }
+
+  private static isOptionalReading(value: unknown): boolean {
+    if (value === undefined || value === null) return true;
+    if (typeof value !== 'string') return false;
+    InvoiceMoney.parse(value);
+    return true;
   }
 
   private static record(value: unknown): Record<string, unknown> {

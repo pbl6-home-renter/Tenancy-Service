@@ -6,6 +6,7 @@ import {
   InvoiceOtherFee,
 } from '../../../domain/entities/invoice.props';
 import { InvoiceStatus } from '../../../domain/enums/invoice-status.enum';
+import { InvoiceBreakdownLineResponseDto } from './invoice-breakdown-line.response.dto';
 
 export class InvoiceDetailResponseDto {
   @ApiProperty({ format: 'uuid' }) id: Uuid;
@@ -16,8 +17,17 @@ export class InvoiceDetailResponseDto {
   @ApiProperty({ nullable: true }) tenantName: string | null;
   @ApiProperty({ nullable: true }) tenantPhone: string | null;
   @ApiProperty({ example: '2026-10' }) period: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Contract rent at generation time; null on legacy invoices',
+  })
+  rentUnitPrice: string | null;
+  @ApiProperty({ type: String, nullable: true, example: '0.500000' })
+  rentProrateRatio: string | null;
   @ApiProperty({ type: String }) rentAmount: string;
-  @ApiProperty({ type: [Object] }) breakdown: InvoiceLine[];
+  @ApiProperty({ type: [InvoiceBreakdownLineResponseDto] })
+  breakdown: InvoiceLine[];
   @ApiProperty({ type: [Object] }) otherFees: InvoiceOtherFee[];
   @ApiProperty({ type: String }) totalAmount: string;
   @ApiProperty({ enum: InvoiceStatus }) invoiceStatus: InvoiceStatus;
@@ -38,6 +48,8 @@ export class InvoiceDetailResponseDto {
       tenantName: view.tenantName,
       tenantPhone: view.tenantPhone,
       period: invoice.period.value,
+      rentUnitPrice: invoice.rentUnitPrice,
+      rentProrateRatio: invoice.rentProrateRatio,
       rentAmount: invoice.rentAmount,
       breakdown: [...invoice.breakdown],
       otherFees: [...invoice.otherFees],

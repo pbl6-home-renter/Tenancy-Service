@@ -65,6 +65,12 @@ export class InvoiceTypeormEntity extends AbstractEntity {
   @Column({ type: 'varchar', length: 7, transformer: periodTransformer })
   period: ReadingPeriod;
 
+  @Column({ type: 'numeric', precision: 14, scale: 4, nullable: true })
+  rentUnitPrice: string | null;
+
+  @Column({ type: 'numeric', precision: 7, scale: 6, nullable: true })
+  rentProrateRatio: string | null;
+
   @Column({ type: 'numeric', precision: 14, scale: 4 })
   rentAmount: string;
 

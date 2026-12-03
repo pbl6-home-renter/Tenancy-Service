@@ -25,6 +25,8 @@ import {
 } from './invoice.props';
 
 export class InvoiceEntity extends AggregateRoot {
+  private _rentUnitPrice: string | null;
+  private _rentProrateRatio: string | null;
   private _rentAmount: string;
   private _breakdown: InvoiceLine[];
   private _otherFees: InvoiceOtherFee[];
@@ -46,6 +48,8 @@ export class InvoiceEntity extends AggregateRoot {
     props: InvoiceProps,
   ) {
     super(id, props.createdAt, props.updatedAt, props.isDeleted);
+    this._rentUnitPrice = props.rentUnitPrice;
+    this._rentProrateRatio = props.rentProrateRatio;
     this._rentAmount = props.rentAmount;
     this._breakdown = props.breakdown;
     this._otherFees = props.otherFees;
@@ -166,6 +170,12 @@ export class InvoiceEntity extends AggregateRoot {
     );
   }
 
+  get rentUnitPrice(): string | null {
+    return this._rentUnitPrice;
+  }
+  get rentProrateRatio(): string | null {
+    return this._rentProrateRatio;
+  }
   get rentAmount(): string {
     return this._rentAmount;
   }
@@ -208,6 +218,8 @@ export class InvoiceEntity extends AggregateRoot {
       ...values.breakdown.map((line) => line.amount),
       ...this._otherFees.map((fee) => fee.amount),
     ]);
+    this._rentUnitPrice = values.rentUnitPrice;
+    this._rentProrateRatio = values.rentProrateRatio;
     this._rentAmount = values.rentAmount;
     this._breakdown = values.breakdown;
     this._totalAmount = total;
@@ -309,7 +321,14 @@ export class InvoiceEntity extends AggregateRoot {
   private static normalize(
     calculation: InvoiceCalculation,
   ): InvoiceCalculation {
+    const ratio = calculation.rentProrateRatio ?? null;
+    if (ratio !== null) InvoiceMoney.parse(ratio);
     return {
+      rentUnitPrice:
+        (calculation.rentUnitPrice ?? null) === null
+          ? null
+          : InvoiceMoney.line(calculation.rentUnitPrice!),
+      rentProrateRatio: ratio,
       rentAmount: InvoiceMoney.line(calculation.rentAmount),
       breakdown: InvoiceBreakdown.create(calculation.breakdown).value,
     };

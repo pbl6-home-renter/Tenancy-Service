@@ -13,6 +13,8 @@ import { INVOICE_DI_TOKEN } from '../../invoice.di-token';
 import { ContractHeadCountPort } from '../ports/contract-head-count.port';
 import { InvoiceCalculatorService } from '../../domain/services/invoice-calculator.service';
 import { InvoiceCalculatorResult } from '../../domain/services/invoice-calculator.types';
+import { InvoiceMeterReadingInput } from '../../domain/services/invoice-meter-reading.input';
+import { MeterReadingEntity } from 'modules/meter-reading/domain/entities/meter-reading.entity';
 
 @Injectable()
 export class InvoiceCalculationLoaderService {
@@ -72,11 +74,20 @@ export class InvoiceCalculationLoaderService {
       roomPolicy,
       buildingPolicy,
       readings: {
-        electricity: electricity
-          ? { consumption: electricity.consumption }
-          : null,
-        water: water ? { consumption: water.consumption } : null,
+        electricity: electricity ? this.toReadingInput(electricity) : null,
+        water: water ? this.toReadingInput(water) : null,
       },
     });
+  }
+
+  private toReadingInput(
+    reading: MeterReadingEntity,
+  ): InvoiceMeterReadingInput {
+    return {
+      previousReading: reading.previousReading.value,
+      currentReading: reading.currentReading.value,
+      consumption: reading.consumption,
+      evidenceMediaIds: reading.evidenceMediaIds,
+    };
   }
 }

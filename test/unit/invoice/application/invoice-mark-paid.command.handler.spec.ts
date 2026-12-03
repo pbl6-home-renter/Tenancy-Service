@@ -19,7 +19,12 @@ function setup(status = InvoiceStatus.ISSUED) {
   const invoice = InvoiceEntity.create({
     contractId: generateUuid(),
     period: '2026-11',
-    calculation: { rentAmount: '100', breakdown: [] },
+    calculation: {
+      rentUnitPrice: null,
+      rentProrateRatio: null,
+      rentAmount: '100',
+      breakdown: [],
+    },
   });
   if (status !== InvoiceStatus.PENDING) invoice.issue(new Date('2026-11-01'));
   if (status === InvoiceStatus.VOID) invoice.void('Incorrect amount');
