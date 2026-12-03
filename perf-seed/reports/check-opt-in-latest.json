@@ -1,0 +1,12 @@
+{
+  "service": "tenancy",
+  "mode": "check-opt-in",
+  "specDigest": "",
+  "apiBase": "",
+  "databaseFingerprint": "",
+  "startedAt": "2026-12-03T13:40:56.950Z",
+  "status": "DEFAULT_SEED_OPT_IN_VERIFIED",
+  "tables": {},
+  "finishedAt": "2026-12-03T13:40:56.951Z",
+  "insertedThisRun": 0
+}

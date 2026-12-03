@@ -1,0 +1,295 @@
+{
+  "service": "tenancy",
+  "mode": "read-only-db-audit",
+  "startedAt": "2026-12-03T12:57:51.963Z",
+  "specDigest": "bfe80bb6808cfcc1abb1c0e26a0646770a48769d2ebc2531bbce30795c329502",
+  "planDigest": "7b703f6ef48499104b996378c841177c226b2c31762a94ed8ee55be19522acc6",
+  "userReferenceDigest": "8aa225cac598a77ec1964cb6de20d236eeb73693e0746bce850dd677e15f2756",
+  "tenancyReferenceDigest": "e3179f88e8a75eb314c38c7eaaf40b1013f291853e1285b6bec92dac46d98574",
+  "tables": {
+    "tenant_user_projections": {
+      "expected": 100,
+      "actual": 100,
+      "totalIncludingOldData": 106,
+      "matched": 100,
+      "missing": 0,
+      "different": 0,
+      "differenceColumns": [],
+      "passwordCompared": true,
+      "pass": true
+    },
+    "buildings": {
+      "expected": 300,
+      "actual": 300,
+      "totalIncludingOldData": 324,
+      "matched": 300,
+      "missing": 0,
+      "different": 0,
+      "differenceColumns": [],
+      "passwordCompared": true,
+      "pass": true
+    },
+    "rooms": {
+      "expected": 1500,
+      "actual": 1500,
+      "totalIncludingOldData": 1526,
+      "matched": 1500,
+      "missing": 0,
+      "different": 0,
+      "differenceColumns": [],
+      "passwordCompared": true,
+      "pass": true
+    },
+    "contracts": {
+      "expected": 120,
+      "actual": 120,
+      "totalIncludingOldData": 142,
+      "matched": 120,
+      "missing": 0,
+      "different": 0,
+      "differenceColumns": [],
+      "passwordCompared": true,
+      "pass": true
+    },
+    "contract_members": {
+      "expected": 120,
+      "actual": 120,
+      "totalIncludingOldData": 165,
+      "matched": 120,
+      "missing": 0,
+      "different": 0,
+      "differenceColumns": [],
+      "passwordCompared": true,
+      "pass": true
+    },
+    "roommate_profiles": {
+      "expected": 100,
+      "actual": 100,
+      "totalIncludingOldData": 106,
+      "matched": 100,
+      "missing": 0,
+      "different": 0,
+      "differenceColumns": [],
+      "passwordCompared": true,
+      "pass": true
+    },
+    "meter_readings": {
+      "expected": 750,
+      "actual": 750,
+      "totalIncludingOldData": 768,
+      "matched": 750,
+      "missing": 0,
+      "different": 0,
+      "differenceColumns": [],
+      "passwordCompared": true,
+      "pass": true
+    }
+  },
+  "breakdowns": {
+    "buildingStatus": [
+      {
+        "status": "approved",
+        "count": 300
+      }
+    ],
+    "geography": [
+      {
+        "province": "Thành phố Đà Nẵng",
+        "ward": "Phường An Hải",
+        "count": 10
+      },
+      {
+        "province": "Thành phố Đà Nẵng",
+        "ward": "Phường An Khê",
+        "count": 10
+      },
+      {
+        "province": "Thành phố Đà Nẵng",
+        "ward": "Phường Cẩm Lệ",
+        "count": 10
+      },
+      {
+        "province": "Thành phố Đà Nẵng",
+        "ward": "Phường Hải Châu",
+        "count": 10
+      },
+      {
+        "province": "Thành phố Đà Nẵng",
+        "ward": "Phường Hải Vân",
+        "count": 10
+      },
+      {
+        "province": "Thành phố Đà Nẵng",
+        "ward": "Phường Hòa Cường",
+        "count": 10
+      },
+      {
+        "province": "Thành phố Đà Nẵng",
+        "ward": "Phường Hòa Khánh",
+        "count": 10
+      },
+      {
+        "province": "Thành phố Đà Nẵng",
+        "ward": "Phường Hòa Xuân",
+        "count": 10
+      },
+      {
+        "province": "Thành phố Đà Nẵng",
+        "ward": "Phường Liên Chiểu",
+        "count": 10
+      },
+      {
+        "province": "Thành phố Đà Nẵng",
+        "ward": "Phường Ngũ Hành Sơn",
+        "count": 10
+      },
+      {
+        "province": "Thành phố Đà Nẵng",
+        "ward": "Phường Sơn Trà",
+        "count": 10
+      },
+      {
+        "province": "Thành phố Đà Nẵng",
+        "ward": "Phường Thanh Khê",
+        "count": 10
+      },
+      {
+        "province": "Thành phố Hà Nội",
+        "ward": "Phường Ba Đình",
+        "count": 10
+      },
+      {
+        "province": "Thành phố Hà Nội",
+        "ward": "Phường Ngọc Hà",
+        "count": 10
+      },
+      {
+        "province": "Tỉnh Cao Bằng",
+        "ward": "Phường Nùng Trí Cao",
+        "count": 10
+      },
+      {
+        "province": "Tỉnh Cao Bằng",
+        "ward": "Phường Thục Phán",
+        "count": 10
+      },
+      {
+        "province": "Tỉnh Điện Biên",
+        "ward": "Phường Điện Biên Phủ",
+        "count": 10
+      },
+      {
+        "province": "Tỉnh Điện Biên",
+        "ward": "Phường Mường Lay",
+        "count": 10
+      },
+      {
+        "province": "Tỉnh Lai Châu",
+        "ward": "Phường Đoàn Kết",
+        "count": 10
+      },
+      {
+        "province": "Tỉnh Lai Châu",
+        "ward": "Phường Tân Phong",
+        "count": 10
+      },
+      {
+        "province": "Tỉnh Lạng Sơn",
+        "ward": "Phường Đông Kinh",
+        "count": 10
+      },
+      {
+        "province": "Tỉnh Lạng Sơn",
+        "ward": "Phường Lương Văn Tri",
+        "count": 10
+      },
+      {
+        "province": "Tỉnh Lào Cai",
+        "ward": "Phường Cam Đường",
+        "count": 10
+      },
+      {
+        "province": "Tỉnh Lào Cai",
+        "ward": "Phường Lào Cai",
+        "count": 10
+      },
+      {
+        "province": "Tỉnh Sơn La",
+        "ward": "Phường Chiềng An",
+        "count": 10
+      },
+      {
+        "province": "Tỉnh Sơn La",
+        "ward": "Phường Tô Hiệu",
+        "count": 10
+      },
+      {
+        "province": "Tỉnh Thái Nguyên",
+        "ward": "Phường Bắc Kạn",
+        "count": 10
+      },
+      {
+        "province": "Tỉnh Thái Nguyên",
+        "ward": "Phường Đức Xuân",
+        "count": 10
+      },
+      {
+        "province": "Tỉnh Tuyên Quang",
+        "ward": "Phường Hà Giang 1",
+        "count": 10
+      },
+      {
+        "province": "Tỉnh Tuyên Quang",
+        "ward": "Phường Hà Giang 2",
+        "count": 10
+      }
+    ],
+    "roomStatus": [
+      {
+        "status": "occupied",
+        "count": 100
+      },
+      {
+        "status": "available",
+        "count": 1400
+      }
+    ],
+    "contractStatus": [
+      {
+        "status": "active",
+        "count": 100
+      },
+      {
+        "status": "expired",
+        "count": 5
+      },
+      {
+        "status": "draft",
+        "count": 10
+      },
+      {
+        "status": "terminated",
+        "count": 5
+      }
+    ],
+    "roommateVisibility": [
+      {
+        "is_visible": true,
+        "count": 100
+      }
+    ],
+    "meterTypes": [
+      {
+        "type": "water",
+        "count": 375
+      },
+      {
+        "type": "electricity",
+        "count": 375
+      }
+    ]
+  },
+  "databaseWrites": 0,
+  "status": "SQL_AUDIT_PASS",
+  "finishedAt": "2026-12-03T12:57:55.823Z"
+}

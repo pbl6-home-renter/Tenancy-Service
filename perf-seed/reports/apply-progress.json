@@ -1,0 +1,1571 @@
+{
+  "service": "tenancy",
+  "mode": "apply",
+  "specDigest": "bfe80bb6808cfcc1abb1c0e26a0646770a48769d2ebc2531bbce30795c329502",
+  "apiBase": "http://3.26.114.197/api/v1",
+  "databaseFingerprint": "c1798730be67d01ff5e288c475b9c498ba74400c77fee155df172fbc656f7bc9",
+  "startedAt": "2026-12-03T05:09:27.618Z",
+  "status": "RUNNING",
+  "tables": {
+    "tenant_user_projections": {
+      "expected": 100,
+      "totalBefore": 6,
+      "seedBefore": 0,
+      "matching": 0,
+      "missing": 100,
+      "inserted": 100,
+      "conflictingIds": []
+    },
+    "buildings": {
+      "expected": 300,
+      "totalBefore": 24,
+      "seedBefore": 0,
+      "matching": 0,
+      "missing": 300,
+      "inserted": 300,
+      "conflictingIds": []
+    },
+    "rooms": {
+      "expected": 1500,
+      "totalBefore": 26,
+      "seedBefore": 0,
+      "matching": 0,
+      "missing": 1500,
+      "inserted": 1500,
+      "conflictingIds": []
+    },
+    "contracts": {
+      "expected": 120,
+      "totalBefore": 22,
+      "seedBefore": 0,
+      "matching": 0,
+      "missing": 120,
+      "inserted": 120,
+      "conflictingIds": []
+    },
+    "contract_members": {
+      "expected": 120,
+      "totalBefore": 45,
+      "seedBefore": 0,
+      "matching": 0,
+      "missing": 120,
+      "inserted": 120,
+      "conflictingIds": []
+    },
+    "roommate_profiles": {
+      "expected": 100,
+      "totalBefore": 6,
+      "seedBefore": 0,
+      "matching": 0,
+      "missing": 100,
+      "inserted": 100,
+      "conflictingIds": []
+    },
+    "meter_readings": {
+      "expected": 750,
+      "totalBefore": 16,
+      "seedBefore": 0,
+      "matching": 0,
+      "missing": 750,
+      "inserted": 750,
+      "conflictingIds": []
+    }
+  },
+  "planValidation": {
+    "valid": true,
+    "counts": {
+      "users": 115,
+      "landlord_profiles": 15,
+      "tenant_user_projections": 100,
+      "buildings": 300,
+      "rooms": 1500,
+      "contracts": 120,
+      "contract_members": 120,
+      "roommate_profiles": 100,
+      "meter_readings": 750,
+      "conversations": 215,
+      "conversation_members": 515,
+      "messages": 21500,
+      "notifications": 5000,
+      "issue_reports": 300
+    },
+    "tableDigests": {
+      "users": "c8fe49062832455a7e835862aba201481ae3a498ca77cfcca005f802f469aa0c",
+      "landlord_profiles": "c67a8bfe90590c55dcc339d968b7751da4f0fa4f60439d84ce2f9de74a62398c",
+      "tenant_user_projections": "9960eaeebee0bb72dff4948aee0292a4a2fa732d2055aa9d8584c7e70f6a8914",
+      "buildings": "034b7364f2c7b07232988e3aefb2b784d4ae0201277955bdb41af6c22c8d5391",
+      "rooms": "34d7061cebe58e57f5f8a442c6d51ab92d50f2c48a7b3254f13ba3ccbb422d1a",
+      "contracts": "fdc13340fa067bb1cde614f961057c27cc2bcd4e7c7c6b05cee212a9c77d84a6",
+      "contract_members": "d49db88220e36d23d70ba0cfc5e4d48d31339d05b2e91db2103d69f97a1d958b",
+      "roommate_profiles": "5e078eaf16c1f22b89d0e9843f1c31a42712ce1f4a02d56fb0f7436408da88c0",
+      "meter_readings": "7705a267e97bee7cbe9adfe933d1df129b2d0bb760d14e82826ad0fc84f8a184",
+      "conversations": "09a800e68f05ea5a0a63301b31f0343b6b56791b8e9e5934a8563b76400bf2a2",
+      "conversation_members": "1b28d5f299318380d90e3ed14af3224cbe57657d6812ac9302bc3bddd56d777d",
+      "messages": "eb64e8259f4b1afb254a1c36bab6464c1f89de8590bd42a0627fb798a0cb470b",
+      "notifications": "db7d469c14b5f0c410850e7428c7f726423b1b20c5fcf83ce876965889d968c5",
+      "issue_reports": "8b3b644cd90a8d4d9376f7d91def4b654b169376d7da92055d3fd6c426c99f9c"
+    },
+    "userReferenceDigest": "8aa225cac598a77ec1964cb6de20d236eeb73693e0746bce850dd677e15f2756",
+    "tenancyReferenceDigest": "e3179f88e8a75eb314c38c7eaaf40b1013f291853e1285b6bec92dac46d98574"
+  },
+  "planDigest": "7b703f6ef48499104b996378c841177c226b2c31762a94ed8ee55be19522acc6",
+  "userReferenceDigest": "8aa225cac598a77ec1964cb6de20d236eeb73693e0746bce850dd677e15f2756",
+  "tenancyReferenceDigest": "e3179f88e8a75eb314c38c7eaaf40b1013f291853e1285b6bec92dac46d98574",
+  "monitoringWaiver": {
+    "scope": "queue-and-ram-only",
+    "specDigest": "bfe80bb6808cfcc1abb1c0e26a0646770a48769d2ebc2531bbce30795c329502",
+    "authorizedBy": "user",
+    "authorizedAt": "2026-12-03T05:05:55.000Z",
+    "reason": "User explicitly confirmed skipping queue/RAM monitoring for this seed run; keep <=50 rows/batch, >=5 seconds between batches, INSERT-only, R1 and R3."
+  },
+  "schema": {
+    "columns": [
+      {
+        "table_name": "buildings",
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO",
+        "column_default": "uuid_generate_v4()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "buildings",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO",
+        "column_default": "now()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "buildings",
+        "column_name": "updated_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO",
+        "column_default": "now()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "buildings",
+        "column_name": "is_deleted",
+        "data_type": "boolean",
+        "udt_name": "bool",
+        "is_nullable": "NO",
+        "column_default": "false",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "buildings",
+        "column_name": "landlord_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "buildings",
+        "column_name": "name",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": 254
+      },
+      {
+        "table_name": "buildings",
+        "column_name": "province",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": 100
+      },
+      {
+        "table_name": "buildings",
+        "column_name": "ward",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": 100
+      },
+      {
+        "table_name": "buildings",
+        "column_name": "address",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": 254
+      },
+      {
+        "table_name": "buildings",
+        "column_name": "latitude",
+        "data_type": "numeric",
+        "udt_name": "numeric",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "buildings",
+        "column_name": "longitude",
+        "data_type": "numeric",
+        "udt_name": "numeric",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "buildings",
+        "column_name": "status",
+        "data_type": "USER-DEFINED",
+        "udt_name": "buildings_status_enum",
+        "is_nullable": "NO",
+        "column_default": "'pending'::buildings_status_enum",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "buildings",
+        "column_name": "reviewed_by",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "buildings",
+        "column_name": "reviewed_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "buildings",
+        "column_name": "note",
+        "data_type": "text",
+        "udt_name": "text",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contract_members",
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO",
+        "column_default": "uuid_generate_v4()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contract_members",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO",
+        "column_default": "now()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contract_members",
+        "column_name": "updated_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO",
+        "column_default": "now()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contract_members",
+        "column_name": "is_deleted",
+        "data_type": "boolean",
+        "udt_name": "bool",
+        "is_nullable": "NO",
+        "column_default": "false",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contract_members",
+        "column_name": "contract_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contract_members",
+        "column_name": "tenant_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contract_members",
+        "column_name": "tenant_name",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": 254
+      },
+      {
+        "table_name": "contract_members",
+        "column_name": "tenant_phone",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": 12
+      },
+      {
+        "table_name": "contract_members",
+        "column_name": "joined_at",
+        "data_type": "date",
+        "udt_name": "date",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contract_members",
+        "column_name": "left_at",
+        "data_type": "date",
+        "udt_name": "date",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO",
+        "column_default": "uuid_generate_v4()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO",
+        "column_default": "now()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "updated_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO",
+        "column_default": "now()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "is_deleted",
+        "data_type": "boolean",
+        "udt_name": "bool",
+        "is_nullable": "NO",
+        "column_default": "false",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "landlord_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "room_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "tenant_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "tenant_name",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": 254
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "tenant_phone",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": 12
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "status",
+        "data_type": "USER-DEFINED",
+        "udt_name": "contract_status_enum",
+        "is_nullable": "NO",
+        "column_default": "'draft'::contract_status_enum",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "deposit_amount",
+        "data_type": "numeric",
+        "udt_name": "numeric",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "rent_price",
+        "data_type": "numeric",
+        "udt_name": "numeric",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "start_date",
+        "data_type": "date",
+        "udt_name": "date",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "end_date",
+        "data_type": "date",
+        "udt_name": "date",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "vehicle_count",
+        "data_type": "integer",
+        "udt_name": "int4",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "description",
+        "data_type": "text",
+        "udt_name": "text",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "activated_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "signed_contract_media_ids",
+        "data_type": "ARRAY",
+        "udt_name": "_uuid",
+        "is_nullable": "NO",
+        "column_default": "'{}'::uuid[]",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "lock_termination_cycle_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "handover_completed_on",
+        "data_type": "date",
+        "udt_name": "date",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "contracts",
+        "column_name": "template_key",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": 100
+      },
+      {
+        "table_name": "meter_readings",
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO",
+        "column_default": "uuid_generate_v4()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "meter_readings",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO",
+        "column_default": "now()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "meter_readings",
+        "column_name": "updated_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO",
+        "column_default": "now()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "meter_readings",
+        "column_name": "is_deleted",
+        "data_type": "boolean",
+        "udt_name": "bool",
+        "is_nullable": "NO",
+        "column_default": "false",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "meter_readings",
+        "column_name": "landlord_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "meter_readings",
+        "column_name": "building_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "meter_readings",
+        "column_name": "room_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "meter_readings",
+        "column_name": "type",
+        "data_type": "USER-DEFINED",
+        "udt_name": "meter_reading_type_enum",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "meter_readings",
+        "column_name": "period",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": 7
+      },
+      {
+        "table_name": "meter_readings",
+        "column_name": "previous_reading",
+        "data_type": "numeric",
+        "udt_name": "numeric",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "meter_readings",
+        "column_name": "current_reading",
+        "data_type": "numeric",
+        "udt_name": "numeric",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "meter_readings",
+        "column_name": "is_baseline",
+        "data_type": "boolean",
+        "udt_name": "bool",
+        "is_nullable": "NO",
+        "column_default": "false",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "meter_readings",
+        "column_name": "evidence_media_ids",
+        "data_type": "ARRAY",
+        "udt_name": "_uuid",
+        "is_nullable": "NO",
+        "column_default": "'{}'::uuid[]",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "roommate_profiles",
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO",
+        "column_default": "uuid_generate_v4()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "roommate_profiles",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO",
+        "column_default": "now()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "roommate_profiles",
+        "column_name": "updated_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO",
+        "column_default": "now()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "roommate_profiles",
+        "column_name": "is_deleted",
+        "data_type": "boolean",
+        "udt_name": "bool",
+        "is_nullable": "NO",
+        "column_default": "false",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "roommate_profiles",
+        "column_name": "tenant_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "roommate_profiles",
+        "column_name": "is_visible",
+        "data_type": "boolean",
+        "udt_name": "bool",
+        "is_nullable": "NO",
+        "column_default": "false",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "roommate_profiles",
+        "column_name": "bio",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": 1000
+      },
+      {
+        "table_name": "roommate_profiles",
+        "column_name": "gender",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": 10
+      },
+      {
+        "table_name": "roommate_profiles",
+        "column_name": "birth_year",
+        "data_type": "integer",
+        "udt_name": "int4",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "roommate_profiles",
+        "column_name": "occupation",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": 100
+      },
+      {
+        "table_name": "roommate_profiles",
+        "column_name": "preferred_province",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": 100
+      },
+      {
+        "table_name": "roommate_profiles",
+        "column_name": "preferred_district",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": 100
+      },
+      {
+        "table_name": "roommate_profiles",
+        "column_name": "preferred_area",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": 255
+      },
+      {
+        "table_name": "roommate_profiles",
+        "column_name": "budget_min",
+        "data_type": "numeric",
+        "udt_name": "numeric",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "roommate_profiles",
+        "column_name": "budget_max",
+        "data_type": "numeric",
+        "udt_name": "numeric",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "roommate_profiles",
+        "column_name": "move_in_on",
+        "data_type": "date",
+        "udt_name": "date",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "roommate_profiles",
+        "column_name": "lifestyle",
+        "data_type": "jsonb",
+        "udt_name": "jsonb",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "rooms",
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO",
+        "column_default": "uuid_generate_v4()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "rooms",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO",
+        "column_default": "now()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "rooms",
+        "column_name": "updated_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO",
+        "column_default": "now()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "rooms",
+        "column_name": "is_deleted",
+        "data_type": "boolean",
+        "udt_name": "bool",
+        "is_nullable": "NO",
+        "column_default": "false",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "rooms",
+        "column_name": "landlord_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "rooms",
+        "column_name": "building_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "rooms",
+        "column_name": "floor_number",
+        "data_type": "integer",
+        "udt_name": "int4",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "rooms",
+        "column_name": "name",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": 254
+      },
+      {
+        "table_name": "rooms",
+        "column_name": "description",
+        "data_type": "text",
+        "udt_name": "text",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "rooms",
+        "column_name": "area",
+        "data_type": "numeric",
+        "udt_name": "numeric",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "rooms",
+        "column_name": "amenities",
+        "data_type": "jsonb",
+        "udt_name": "jsonb",
+        "is_nullable": "NO",
+        "column_default": "'{}'::jsonb",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "rooms",
+        "column_name": "max_occupancy",
+        "data_type": "integer",
+        "udt_name": "int4",
+        "is_nullable": "YES",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "rooms",
+        "column_name": "gender_policy",
+        "data_type": "USER-DEFINED",
+        "udt_name": "room_gender_policy_enum",
+        "is_nullable": "NO",
+        "column_default": "'any'::room_gender_policy_enum",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "rooms",
+        "column_name": "rent_price",
+        "data_type": "numeric",
+        "udt_name": "numeric",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "rooms",
+        "column_name": "status",
+        "data_type": "USER-DEFINED",
+        "udt_name": "room_status_enum",
+        "is_nullable": "NO",
+        "column_default": "'available'::room_status_enum",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "rooms",
+        "column_name": "deposit_amount",
+        "data_type": "numeric",
+        "udt_name": "numeric",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "rooms",
+        "column_name": "photo_media_ids",
+        "data_type": "ARRAY",
+        "udt_name": "_uuid",
+        "is_nullable": "NO",
+        "column_default": "'{}'::uuid[]",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "tenant_user_projections",
+        "column_name": "id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO",
+        "column_default": "uuid_generate_v4()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "tenant_user_projections",
+        "column_name": "created_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO",
+        "column_default": "now()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "tenant_user_projections",
+        "column_name": "updated_at",
+        "data_type": "timestamp with time zone",
+        "udt_name": "timestamptz",
+        "is_nullable": "NO",
+        "column_default": "now()",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "tenant_user_projections",
+        "column_name": "is_deleted",
+        "data_type": "boolean",
+        "udt_name": "bool",
+        "is_nullable": "NO",
+        "column_default": "false",
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "tenant_user_projections",
+        "column_name": "user_id",
+        "data_type": "uuid",
+        "udt_name": "uuid",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": null
+      },
+      {
+        "table_name": "tenant_user_projections",
+        "column_name": "phone",
+        "data_type": "character varying",
+        "udt_name": "varchar",
+        "is_nullable": "NO",
+        "column_default": null,
+        "character_maximum_length": 10
+      }
+    ],
+    "constraints": [
+      {
+        "table_name": "buildings",
+        "conname": "CHK_buildings_note",
+        "contype": "c",
+        "definition": "CHECK ((((note IS NULL) OR ((char_length(btrim(note)) >= 1) AND (char_length(note) <= 500))) AND ((status <> 'rejected'::buildings_status_enum) OR (note IS NOT NULL))))"
+      },
+      {
+        "table_name": "buildings",
+        "conname": "CHK_buildings_longitude",
+        "contype": "c",
+        "definition": "CHECK (((longitude >= ('-180'::integer)::numeric) AND (longitude <= (180)::numeric)))"
+      },
+      {
+        "table_name": "buildings",
+        "conname": "CHK_buildings_latitude",
+        "contype": "c",
+        "definition": "CHECK (((latitude >= ('-90'::integer)::numeric) AND (latitude <= (90)::numeric)))"
+      },
+      {
+        "table_name": "buildings",
+        "conname": "CHK_buildings_address",
+        "contype": "c",
+        "definition": "CHECK ((char_length(btrim((address)::text)) >= 1))"
+      },
+      {
+        "table_name": "buildings",
+        "conname": "CHK_buildings_ward",
+        "contype": "c",
+        "definition": "CHECK ((char_length(btrim((ward)::text)) >= 1))"
+      },
+      {
+        "table_name": "buildings",
+        "conname": "CHK_buildings_province",
+        "contype": "c",
+        "definition": "CHECK ((char_length(btrim((province)::text)) >= 1))"
+      },
+      {
+        "table_name": "buildings",
+        "conname": "CHK_buildings_name",
+        "contype": "c",
+        "definition": "CHECK ((char_length(btrim((name)::text)) >= 1))"
+      },
+      {
+        "table_name": "buildings",
+        "conname": "PK_bc65c1acce268c383e41a69003a",
+        "contype": "p",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "rooms",
+        "conname": "CHK_rooms_amenities_object",
+        "contype": "c",
+        "definition": "CHECK ((jsonb_typeof(amenities) = 'object'::text))"
+      },
+      {
+        "table_name": "rooms",
+        "conname": "CHK_rooms_rent_price",
+        "contype": "c",
+        "definition": "CHECK ((rent_price >= (0)::numeric))"
+      },
+      {
+        "table_name": "rooms",
+        "conname": "CHK_rooms_max_occupancy",
+        "contype": "c",
+        "definition": "CHECK (((max_occupancy IS NULL) OR (max_occupancy > 0)))"
+      },
+      {
+        "table_name": "rooms",
+        "conname": "CHK_rooms_area",
+        "contype": "c",
+        "definition": "CHECK (((area IS NULL) OR (area > (0)::numeric)))"
+      },
+      {
+        "table_name": "rooms",
+        "conname": "CHK_rooms_floor_number",
+        "contype": "c",
+        "definition": "CHECK (((floor_number IS NULL) OR (floor_number > 0)))"
+      },
+      {
+        "table_name": "rooms",
+        "conname": "CHK_rooms_description",
+        "contype": "c",
+        "definition": "CHECK (((description IS NULL) OR ((char_length(description) >= 1) AND (char_length(description) <= 500))))"
+      },
+      {
+        "table_name": "rooms",
+        "conname": "CHK_rooms_name",
+        "contype": "c",
+        "definition": "CHECK ((char_length((name)::text) >= 1))"
+      },
+      {
+        "table_name": "rooms",
+        "conname": "PK_rooms",
+        "contype": "p",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "rooms",
+        "conname": "CHK_rooms_deposit_amount",
+        "contype": "c",
+        "definition": "CHECK ((deposit_amount >= (0)::numeric))"
+      },
+      {
+        "table_name": "contracts",
+        "conname": "CHK_contracts_tenant_name",
+        "contype": "c",
+        "definition": "CHECK (((tenant_name IS NULL) OR (char_length(btrim((tenant_name)::text)) >= 1)))"
+      },
+      {
+        "table_name": "contracts",
+        "conname": "CHK_contracts_description",
+        "contype": "c",
+        "definition": "CHECK (((description IS NULL) OR ((char_length(btrim(description)) >= 1) AND (char_length(description) <= 500))))"
+      },
+      {
+        "table_name": "contracts",
+        "conname": "CHK_contracts_vehicle_count",
+        "contype": "c",
+        "definition": "CHECK (((vehicle_count IS NULL) OR (vehicle_count >= 0)))"
+      },
+      {
+        "table_name": "contracts",
+        "conname": "CHK_contracts_rent_price",
+        "contype": "c",
+        "definition": "CHECK ((rent_price >= (0)::numeric))"
+      },
+      {
+        "table_name": "contracts",
+        "conname": "CHK_contracts_deposit_amount",
+        "contype": "c",
+        "definition": "CHECK ((deposit_amount >= (0)::numeric))"
+      },
+      {
+        "table_name": "contracts",
+        "conname": "CHK_contracts_dates",
+        "contype": "c",
+        "definition": "CHECK ((start_date < end_date))"
+      },
+      {
+        "table_name": "contracts",
+        "conname": "CHK_contracts_tenant_phone",
+        "contype": "c",
+        "definition": "CHECK (((tenant_phone IS NULL) OR ((tenant_phone)::text ~ '^(0[0-9]{9}|[+]84[0-9]{9})$'::text)))"
+      },
+      {
+        "table_name": "contracts",
+        "conname": "CHK_contracts_tenant_identity",
+        "contype": "c",
+        "definition": "CHECK (((tenant_id IS NOT NULL) OR ((NULLIF(btrim((tenant_name)::text), ''::text) IS NOT NULL) AND (NULLIF(btrim((tenant_phone)::text), ''::text) IS NOT NULL))))"
+      },
+      {
+        "table_name": "contracts",
+        "conname": "PK_2c7b8f3a7b1acdd49497d83d0fb",
+        "contype": "p",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "contracts",
+        "conname": "FK_contracts_room",
+        "contype": "f",
+        "definition": "FOREIGN KEY (room_id) REFERENCES rooms(id)"
+      },
+      {
+        "table_name": "contract_members",
+        "conname": "CHK_contract_members_name",
+        "contype": "c",
+        "definition": "CHECK (((tenant_name IS NULL) OR (char_length(btrim((tenant_name)::text)) >= 1)))"
+      },
+      {
+        "table_name": "meter_readings",
+        "conname": "CHK_meter_readings_precision",
+        "contype": "c",
+        "definition": "CHECK (((previous_reading = round(previous_reading, 2)) AND (current_reading = round(current_reading, 2))))"
+      },
+      {
+        "table_name": "meter_readings",
+        "conname": "CHK_meter_readings_period",
+        "contype": "c",
+        "definition": "CHECK (((period)::text ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'::text))"
+      },
+      {
+        "table_name": "meter_readings",
+        "conname": "CHK_meter_readings_nonnegative",
+        "contype": "c",
+        "definition": "CHECK (((previous_reading >= (0)::numeric) AND (current_reading >= previous_reading)))"
+      },
+      {
+        "table_name": "meter_readings",
+        "conname": "PK_e1a17bbc8bfc32c9d70adc7c2bc",
+        "contype": "p",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "meter_readings",
+        "conname": "FK_meter_readings_building",
+        "contype": "f",
+        "definition": "FOREIGN KEY (building_id) REFERENCES buildings(id)"
+      },
+      {
+        "table_name": "meter_readings",
+        "conname": "FK_meter_readings_room",
+        "contype": "f",
+        "definition": "FOREIGN KEY (room_id) REFERENCES rooms(id)"
+      },
+      {
+        "table_name": "contract_members",
+        "conname": "CHK_contract_members_phone",
+        "contype": "c",
+        "definition": "CHECK (((tenant_phone IS NULL) OR ((tenant_phone)::text ~ '^(0[0-9]{9}|[+]84[0-9]{9})$'::text)))"
+      },
+      {
+        "table_name": "contract_members",
+        "conname": "CHK_contract_members_identity",
+        "contype": "c",
+        "definition": "CHECK (((tenant_id IS NOT NULL) OR ((NULLIF(btrim((tenant_name)::text), ''::text) IS NOT NULL) AND (tenant_phone IS NOT NULL))))"
+      },
+      {
+        "table_name": "contract_members",
+        "conname": "CHK_contract_members_dates",
+        "contype": "c",
+        "definition": "CHECK (((left_at IS NULL) OR (left_at >= joined_at)))"
+      },
+      {
+        "table_name": "contract_members",
+        "conname": "PK_cf7c9ab2fc013f57c4a907a2931",
+        "contype": "p",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "contract_members",
+        "conname": "FK_contract_members_contract",
+        "contype": "f",
+        "definition": "FOREIGN KEY (contract_id) REFERENCES contracts(id)"
+      },
+      {
+        "table_name": "tenant_user_projections",
+        "conname": "PK_7cb79271ddcf9a6f2ec0c6b645e",
+        "contype": "p",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "roommate_profiles",
+        "conname": "CHK_roommate_profiles_budget",
+        "contype": "c",
+        "definition": "CHECK (((budget_min IS NULL) OR (budget_max IS NULL) OR (budget_min <= budget_max)))"
+      },
+      {
+        "table_name": "roommate_profiles",
+        "conname": "CHK_roommate_profiles_visible_bio",
+        "contype": "c",
+        "definition": "CHECK (((is_visible = false) OR (NULLIF(btrim((bio)::text), ''::text) IS NOT NULL)))"
+      },
+      {
+        "table_name": "roommate_profiles",
+        "conname": "PK_roommate_profiles",
+        "contype": "p",
+        "definition": "PRIMARY KEY (id)"
+      },
+      {
+        "table_name": "contracts",
+        "conname": "CHK_contracts_lock_handover",
+        "contype": "c",
+        "definition": "CHECK ((((lock_termination_cycle_id IS NULL) AND (handover_completed_on IS NULL)) OR ((lock_termination_cycle_id IS NOT NULL) AND (status = 'terminated'::contract_status_enum))))"
+      }
+    ],
+    "indexes": [
+      {
+        "tablename": "buildings",
+        "indexname": "PK_bc65c1acce268c383e41a69003a",
+        "indexdef": "CREATE UNIQUE INDEX \"PK_bc65c1acce268c383e41a69003a\" ON public.buildings USING btree (id)"
+      },
+      {
+        "tablename": "buildings",
+        "indexname": "IDX_buildings_status",
+        "indexdef": "CREATE INDEX \"IDX_buildings_status\" ON public.buildings USING btree (status) WHERE (is_deleted = false)"
+      },
+      {
+        "tablename": "buildings",
+        "indexname": "IDX_buildings_landlord",
+        "indexdef": "CREATE INDEX \"IDX_buildings_landlord\" ON public.buildings USING btree (landlord_id) WHERE (is_deleted = false)"
+      },
+      {
+        "tablename": "contract_members",
+        "indexname": "PK_cf7c9ab2fc013f57c4a907a2931",
+        "indexdef": "CREATE UNIQUE INDEX \"PK_cf7c9ab2fc013f57c4a907a2931\" ON public.contract_members USING btree (id)"
+      },
+      {
+        "tablename": "contract_members",
+        "indexname": "UQ_contract_members_active_tenant",
+        "indexdef": "CREATE UNIQUE INDEX \"UQ_contract_members_active_tenant\" ON public.contract_members USING btree (contract_id, tenant_id) WHERE ((tenant_id IS NOT NULL) AND (left_at IS NULL) AND (is_deleted = false))"
+      },
+      {
+        "tablename": "contract_members",
+        "indexname": "IDX_contract_members_contract",
+        "indexdef": "CREATE INDEX \"IDX_contract_members_contract\" ON public.contract_members USING btree (contract_id)"
+      },
+      {
+        "tablename": "contract_members",
+        "indexname": "IDX_contract_members_tenant",
+        "indexdef": "CREATE INDEX \"IDX_contract_members_tenant\" ON public.contract_members USING btree (tenant_id)"
+      },
+      {
+        "tablename": "contracts",
+        "indexname": "PK_2c7b8f3a7b1acdd49497d83d0fb",
+        "indexdef": "CREATE UNIQUE INDEX \"PK_2c7b8f3a7b1acdd49497d83d0fb\" ON public.contracts USING btree (id)"
+      },
+      {
+        "tablename": "contracts",
+        "indexname": "IDX_contracts_landlord",
+        "indexdef": "CREATE INDEX \"IDX_contracts_landlord\" ON public.contracts USING btree (landlord_id) WHERE (is_deleted = false)"
+      },
+      {
+        "tablename": "contracts",
+        "indexname": "UQ_contracts_room_occupancy",
+        "indexdef": "CREATE UNIQUE INDEX \"UQ_contracts_room_occupancy\" ON public.contracts USING btree (room_id) WHERE ((is_deleted = false) AND ((status = 'active'::contract_status_enum) OR ((status = 'terminated'::contract_status_enum) AND (lock_termination_cycle_id IS NOT NULL) AND (handover_completed_on IS NULL))))"
+      },
+      {
+        "tablename": "meter_readings",
+        "indexname": "PK_e1a17bbc8bfc32c9d70adc7c2bc",
+        "indexdef": "CREATE UNIQUE INDEX \"PK_e1a17bbc8bfc32c9d70adc7c2bc\" ON public.meter_readings USING btree (id)"
+      },
+      {
+        "tablename": "meter_readings",
+        "indexname": "IDX_meter_readings_landlord_period",
+        "indexdef": "CREATE INDEX \"IDX_meter_readings_landlord_period\" ON public.meter_readings USING btree (landlord_id, period) WHERE (is_deleted = false)"
+      },
+      {
+        "tablename": "meter_readings",
+        "indexname": "UQ_meter_readings_room_type_period",
+        "indexdef": "CREATE UNIQUE INDEX \"UQ_meter_readings_room_type_period\" ON public.meter_readings USING btree (room_id, type, period) WHERE ((is_baseline = false) AND (is_deleted = false))"
+      },
+      {
+        "tablename": "roommate_profiles",
+        "indexname": "PK_roommate_profiles",
+        "indexdef": "CREATE UNIQUE INDEX \"PK_roommate_profiles\" ON public.roommate_profiles USING btree (id)"
+      },
+      {
+        "tablename": "roommate_profiles",
+        "indexname": "UQ_roommate_profiles_tenant",
+        "indexdef": "CREATE UNIQUE INDEX \"UQ_roommate_profiles_tenant\" ON public.roommate_profiles USING btree (tenant_id)"
+      },
+      {
+        "tablename": "roommate_profiles",
+        "indexname": "IDX_roommate_profiles_visible",
+        "indexdef": "CREATE INDEX \"IDX_roommate_profiles_visible\" ON public.roommate_profiles USING btree (id) WHERE ((is_visible = true) AND (is_deleted = false))"
+      },
+      {
+        "tablename": "rooms",
+        "indexname": "PK_rooms",
+        "indexdef": "CREATE UNIQUE INDEX \"PK_rooms\" ON public.rooms USING btree (id)"
+      },
+      {
+        "tablename": "rooms",
+        "indexname": "IDX_rooms_landlord",
+        "indexdef": "CREATE INDEX \"IDX_rooms_landlord\" ON public.rooms USING btree (landlord_id) WHERE (is_deleted = false)"
+      },
+      {
+        "tablename": "rooms",
+        "indexname": "IDX_rooms_building",
+        "indexdef": "CREATE INDEX \"IDX_rooms_building\" ON public.rooms USING btree (building_id) WHERE (is_deleted = false)"
+      },
+      {
+        "tablename": "rooms",
+        "indexname": "IDX_rooms_status",
+        "indexdef": "CREATE INDEX \"IDX_rooms_status\" ON public.rooms USING btree (status) WHERE (is_deleted = false)"
+      },
+      {
+        "tablename": "rooms",
+        "indexname": "UQ_rooms_building_name_active",
+        "indexdef": "CREATE UNIQUE INDEX \"UQ_rooms_building_name_active\" ON public.rooms USING btree (building_id, name) WHERE (is_deleted = false)"
+      },
+      {
+        "tablename": "tenant_user_projections",
+        "indexname": "PK_7cb79271ddcf9a6f2ec0c6b645e",
+        "indexdef": "CREATE UNIQUE INDEX \"PK_7cb79271ddcf9a6f2ec0c6b645e\" ON public.tenant_user_projections USING btree (id)"
+      },
+      {
+        "tablename": "tenant_user_projections",
+        "indexname": "UQ_tenant_user_projections_phone",
+        "indexdef": "CREATE UNIQUE INDEX \"UQ_tenant_user_projections_phone\" ON public.tenant_user_projections USING btree (phone)"
+      },
+      {
+        "tablename": "tenant_user_projections",
+        "indexname": "UQ_tenant_user_projections_user",
+        "indexdef": "CREATE UNIQUE INDEX \"UQ_tenant_user_projections_user\" ON public.tenant_user_projections USING btree (user_id)"
+      }
+    ],
+    "migrations": [
+      {
+        "id": 1,
+        "name": "CreateOutboxAndInboxTables1760500000000",
+        "timestamp": "1760500000000"
+      },
+      {
+        "id": 2,
+        "name": "AddOutboxSequence1760600000000",
+        "timestamp": "1760600000000"
+      },
+      {
+        "id": 3,
+        "name": "CreateBuildingsTable1792981146173",
+        "timestamp": "1792981146173"
+      },
+      {
+        "id": 4,
+        "name": "CreateRoomsTable1793020000000",
+        "timestamp": "1793020000000"
+      },
+      {
+        "id": 7,
+        "name": "AddRoomTypeAndDepositAmount1793030000000",
+        "timestamp": "1793030000000"
+      },
+      {
+        "id": 9,
+        "name": "CreateContractsTable1793335626475",
+        "timestamp": "1793335626475"
+      },
+      {
+        "id": 11,
+        "name": "CreateRatePoliciesTable1793400000000",
+        "timestamp": "1793400000000"
+      },
+      {
+        "id": 12,
+        "name": "CreateBillingSettingsTable1793436837898",
+        "timestamp": "1793436837898"
+      },
+      {
+        "id": 13,
+        "name": "CreateMeterReadingsTable1793438776264",
+        "timestamp": "1793438776264"
+      },
+      {
+        "id": 14,
+        "name": "CreateContractTemplatesTable1793498965702",
+        "timestamp": "1793498965702"
+      },
+      {
+        "id": 15,
+        "name": "AddContractActivatedAt1793527919915",
+        "timestamp": "1793527919915"
+      },
+      {
+        "id": 16,
+        "name": "CreateContractMembersTable1793585054625",
+        "timestamp": "1793585054625"
+      },
+      {
+        "id": 17,
+        "name": "CreateInvoicesTable1793867200921",
+        "timestamp": "1793867200921"
+      },
+      {
+        "id": 18,
+        "name": "AddMediaReferenceColumns1794022178900",
+        "timestamp": "1794022178900"
+      },
+      {
+        "id": 19,
+        "name": "ConvertMediaReferencesToArrays1794042210432",
+        "timestamp": "1794042210432"
+      },
+      {
+        "id": 20,
+        "name": "UpdateMeterReadingsBaselineIndex1794042210433",
+        "timestamp": "1794042210433"
+      },
+      {
+        "id": 21,
+        "name": "CreateInvoiceIdempotencyKeysTable1794200000000",
+        "timestamp": "1794200000000"
+      },
+      {
+        "id": 22,
+        "name": "CreateTenantUserProjectionsTable1794395332044",
+        "timestamp": "1794395332044"
+      },
+      {
+        "id": 23,
+        "name": "AddContractTemplateKey1794700000000",
+        "timestamp": "1794700000000"
+      },
+      {
+        "id": 24,
+        "name": "CreateLandlordLockCycles1794659391950",
+        "timestamp": "1794659391950"
+      },
+      {
+        "id": 25,
+        "name": "ResolveLandlordLockCycles1794718556823",
+        "timestamp": "1794718556823"
+      },
+      {
+        "id": 26,
+        "name": "CreateRoommateProfilesTable1794870000000",
+        "timestamp": "1794870000000"
+      },
+      {
+        "id": 27,
+        "name": "CreateMatchRequestsTable1794871000000",
+        "timestamp": "1794871000000"
+      },
+      {
+        "id": 28,
+        "name": "RestoreContractTemplateKey1794997658232",
+        "timestamp": "1794997658232"
+      },
+      {
+        "id": 29,
+        "name": "CreateFavoriteRoomsTable1795000000000",
+        "timestamp": "1795000000000"
+      },
+      {
+        "id": 30,
+        "name": "RemoveLandlordLockSaga1795779740684",
+        "timestamp": "1795779740684"
+      },
+      {
+        "id": 31,
+        "name": "AddLandlordLockStates1795834976234",
+        "timestamp": "1795834976234"
+      },
+      {
+        "id": 32,
+        "name": "AddInvoicePaid1796000000000",
+        "timestamp": "1796000000000"
+      },
+      {
+        "id": 33,
+        "name": "AddInvoiceIssuedTenantSnapshot1796051033583",
+        "timestamp": "1796051033583"
+      }
+    ],
+    "triggers": [],
+    "rules": [],
+    "entityHooksDisabled": true,
+    "subscribersDisabled": true
+  },
+  "r1": {
+    "seedOutbox": 0
+  },
+  "sqlPreflight": "PASS",
+  "monitoring": {
+    "ready": false,
+    "queues": {
+      "status": "WAIVED_NOT_CHECKED",
+      "reason": "User explicitly confirmed skipping queue/RAM monitoring for this seed run; keep <=50 rows/batch, >=5 seconds between batches, INSERT-only, R1 and R3."
+    },
+    "memory": {
+      "status": "WAIVED_NOT_CHECKED",
+      "reason": "User explicitly confirmed skipping queue/RAM monitoring for this seed run; keep <=50 rows/batch, >=5 seconds between batches, INSERT-only, R1 and R3."
+    }
+  },
+  "seedStartedAt": "2026-12-03T05:09:38.029Z"
+}

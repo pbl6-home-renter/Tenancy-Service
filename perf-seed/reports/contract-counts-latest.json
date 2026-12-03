@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "method": "SELECT status,count(*) WHERE id=ANY(manifest contract IDs) GROUP BY status",
+  "total": 120,
+  "counts": {
+    "draft": 10,
+    "active": 100,
+    "expired": 5,
+    "terminated": 5
+  },
+  "checkedAt": "2026-12-03T12:20:30.108Z"
+}
