@@ -1,3 +1,10 @@
+jest.mock('@nestjs/swagger', () => ({
+  ApiProperty: () => () => undefined,
+}));
+
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
+import { ActivateContractRequest } from 'modules/contract/presentation/http/requests/activate-contract.request';
 import { ContractActivateCommand } from 'modules/contract/application/commands/contract-activate/contract-activate.command';
 import { ContractActivateCommandHandler } from 'modules/contract/application/commands/contract-activate/contract-activate.command.handler';
 import { ContractMemberNotificationSnapshotService } from 'modules/contract/application/services/contract-member-notification-snapshot.service';
@@ -121,6 +128,57 @@ function setup(
 }
 
 describe('ContractActivateCommandHandler', () => {
+  it.each([{}, { signedContractMediaIds: [] }])(
+    'rejects missing signed files with 409 SIGNED_FILE_MISSING for %j',
+    async (body) => {
+      const s = setup();
+      const request = plainToInstance(ActivateContractRequest, body);
+      expect(validateSync(request)).toEqual([]);
+      const command = ActivateContractRequest.toCommand(
+        request,
+        s.contract.id,
+        s.landlordId,
+      );
+
+      await expect(s.handler.execute(command)).rejects.toMatchObject({
+        statusCode: 409,
+        code: 'SIGNED_FILE_MISSING',
+      });
+      expect(s.contract.status).toBe('draft');
+      expect(s.room.status).toBe('available');
+      expect(s.unitOfWork.run).not.toHaveBeenCalled();
+      expect(s.contracts.save).not.toHaveBeenCalled();
+      expect(s.rooms.save).not.toHaveBeenCalled();
+      expect(s.members.save).not.toHaveBeenCalled();
+      expect(s.outbox.append).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    { signedContractMediaIds: 'not-an-array' },
+    { signedContractMediaIds: ['not-a-uuid'] },
+    { signedContractMediaId: 'not-a-uuid' },
+  ])('still rejects malformed signed file input %j', (body) => {
+    expect(
+      validateSync(plainToInstance(ActivateContractRequest, body)),
+    ).not.toEqual([]);
+  });
+
+  it('preserves valid array and legacy signed file inputs', () => {
+    const s = setup();
+    for (const body of [
+      { signedContractMediaIds: [s.mediaId] },
+      { signedContractMediaId: s.mediaId },
+    ]) {
+      const request = plainToInstance(ActivateContractRequest, body);
+      expect(validateSync(request)).toEqual([]);
+      expect(
+        ActivateContractRequest.toCommand(request, s.contract.id, s.landlordId)
+          .signedContractMediaIds,
+      ).toEqual([s.mediaId]);
+    }
+  });
+
   it.each(['explicit', 'phone', 'unmatched'] as const)(
     'activates with %s tenant identity and appends all events in one transaction',
     async (mode) => {
