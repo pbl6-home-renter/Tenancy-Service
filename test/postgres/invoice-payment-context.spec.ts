@@ -2,6 +2,7 @@ import { memoryPostgres } from '../support/postgres-memory';
 import { CreateInvoicesTable1793867200921 } from 'database/migrations/1793867200921-CreateInvoicesTable';
 import { AddInvoicePaid1796000000000 } from 'database/migrations/1796000000000-AddInvoicePaid';
 import { AddInvoiceIssuedTenantSnapshot1796051033583 } from 'database/migrations/1796051033583-AddInvoiceIssuedTenantSnapshot';
+import { AddInvoiceRentSnapshot1796286894952 } from 'database/migrations/1796286894952-AddInvoiceRentSnapshot';
 import { BuildingTypeormEntity } from 'modules/building/infrastructure/persistence/building.typeorm-entity';
 import { RoomTypeormEntity } from 'modules/room/infrastructure/persistence/room.typeorm-entity';
 import { ContractTypeormEntity } from 'modules/contract/infrastructure/persistence/contract.entity';
@@ -77,6 +78,7 @@ describe('Payment context snapshot and migration on disposable PostgreSQL', () =
     await runner.startTransaction();
     await new AddInvoicePaid1796000000000().up(runner);
     await runner.commitTransaction();
+    await new AddInvoiceRentSnapshot1796286894952().up(runner);
     await db.postgres.query(
       `INSERT INTO buildings(id,landlord_id,name,address,ward,province,latitude,longitude,status) VALUES ($1,$2,'Building','Street','Ward','Province',16,108,'approved')`,
       [buildingId, landlordId],

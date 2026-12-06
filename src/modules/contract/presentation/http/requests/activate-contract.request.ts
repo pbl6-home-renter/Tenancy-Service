@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { ArrayMinSize, IsArray, IsOptional, IsUUID } from 'class-validator';
+import { IsArray, IsOptional, IsUUID } from 'class-validator';
 import { Uuid } from 'shared/domain/value-objects/uuid.vo';
 import { IsUuid } from 'shared/presentation/validators/is-uuid.decorator';
 import { ContractActivateCommand } from '../../../application/commands/contract-activate/contract-activate.command';
@@ -8,7 +8,6 @@ export class ActivateContractRequest {
   @ApiProperty({ type: [String], format: 'uuid', required: false })
   @IsOptional()
   @IsArray()
-  @ArrayMinSize(1)
   @IsUUID('all', { each: true })
   signedContractMediaIds?: Uuid[];
 
