@@ -1,3 +1,4 @@
+import { invoiceCancelOperationStub } from '../../../support/invoice-cancel-operation-stub';
 import { InvoiceMarkPaidCommand } from 'modules/invoice/application/commands/invoice-mark-paid/invoice-mark-paid.command';
 import { InvoiceMarkPaidCommandHandler } from 'modules/invoice/application/commands/invoice-mark-paid/invoice-mark-paid.command.handler';
 import { InvoiceCancelCommandHandler } from 'modules/invoice/application/commands/invoice-cancel/invoice-cancel.command.handler';
@@ -143,6 +144,8 @@ describe('InvoiceMarkPaidCommandHandler', () => {
       s.ownership,
       s.persistence,
       members as unknown as ContractMemberRepository,
+      invoiceCancelOperationStub(),
+      { reserve: jest.fn(), complete: jest.fn() },
     );
     await expect(
       cancel.execute(

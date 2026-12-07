@@ -282,6 +282,14 @@ export class InvoiceEntity extends AggregateRoot {
       throw new InvoiceAlreadyPaidException();
     if (this._status === InvoiceStatus.VOID)
       throw new InvoiceAlreadyVoidedException();
+    InvoiceEntity.assertVoidReason(reason);
+    this._status = InvoiceStatus.VOID;
+    this._voidReason = reason.trim();
+    this.touch();
+    this.record('invoice.voided');
+  }
+
+  static assertVoidReason(reason: string): void {
     if (
       typeof reason !== 'string' ||
       reason.trim().length < 1 ||
@@ -290,10 +298,6 @@ export class InvoiceEntity extends AggregateRoot {
       throw new ValidationException(
         'Void reason must contain 1–500 characters',
       );
-    this._status = InvoiceStatus.VOID;
-    this._voidReason = reason.trim();
-    this.touch();
-    this.record('invoice.voided');
   }
 
   override markAsDeleted(): void {

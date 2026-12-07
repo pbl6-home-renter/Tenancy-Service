@@ -10,6 +10,7 @@ import {
 import {
   IInternalHttpClient,
   InternalHttpGetOptions,
+  InternalHttpPostResult,
 } from 'shared/application/ports/internal-http-client.port';
 import { ApiConfigService } from 'shared/infrastructure/config/api-config.service';
 import { SERVICE_TOKEN_HEADER } from 'shared/presentation/guards/service-token.guard';
@@ -30,10 +31,11 @@ export class InternalHttpClient implements IInternalHttpClient {
     private readonly httpService: HttpService,
     configService: ApiConfigService,
   ) {
-    const { identityUrl, tenancyUrl } = configService.peerServices;
+    const { identityUrl, tenancyUrl, paymentUrl } = configService.peerServices;
     this.baseUrls = {
       [PeerService.IDENTITY]: identityUrl,
       [PeerService.TENANCY]: tenancyUrl,
+      [PeerService.PAYMENT]: paymentUrl,
     };
     this.serviceToken = configService.auth.serviceToken;
   }
@@ -63,6 +65,46 @@ export class InternalHttpClient implements IInternalHttpClient {
       return response.data.data;
     } catch (error) {
       throw this.toPeerException(service, path, options, error, startedAt);
+    }
+  }
+
+  async post<T>(
+    service: PeerService,
+    path: string,
+    body: Record<string, unknown>,
+    timeoutMs?: number,
+  ): Promise<InternalHttpPostResult<T>> {
+    const baseURL = this.baseUrls[service];
+    if (!baseURL || !this.serviceToken) return { kind: 'unavailable' };
+
+    try {
+      const response = await firstValueFrom(
+        this.httpService.post<T>(path, body, {
+          baseURL,
+          headers: this.buildHeaders({}),
+          timeout: timeoutMs,
+          maxRedirects: 0,
+          proxy: false,
+          validateStatus: () => true,
+        }),
+      );
+      if (response.status === 401 || response.status === 403) {
+        return { kind: 'unavailable' };
+      }
+      return {
+        kind: 'response',
+        httpStatus: response.status,
+        body: response.data,
+      };
+    } catch (error) {
+      if (
+        isAxiosError(error) &&
+        !error.response &&
+        ['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN'].includes(error.code ?? '')
+      ) {
+        return { kind: 'unavailable' };
+      }
+      return { kind: 'uncertain' };
     }
   }
 

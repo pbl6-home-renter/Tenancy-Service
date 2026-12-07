@@ -10,15 +10,19 @@ import {
   Patch,
   Post,
   Query,
+  Res,
 } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import {
   ApiBearerAuth,
   ApiHeader,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { InvoiceMarkPaidCommand } from '../../../application/commands/invoice-mark-paid/invoice-mark-paid.command';
+import type { Response } from 'express';
+import type { InvoiceCancelResult } from '../../../application/commands/invoice-cancel/invoice-cancel.result';
 import { InvoiceCancelCommand } from '../../../application/commands/invoice-cancel/invoice-cancel.command';
 import { InvoiceGenerateCommand } from '../../../application/commands/invoice-generate/invoice-generate.command';
 import { InvoiceGenerateResult } from '../../../application/commands/invoice-generate/invoice-generate.result';
@@ -44,11 +48,13 @@ import {
 import { CurrentUser } from 'shared/presentation/decorators/auth/current-user.decorator';
 import { ResponseCode } from 'shared/presentation/decorators/response-code.decorator';
 import { PaginatedResponseDto } from 'shared/presentation/pagination/paginated.response.dto';
+import { InvoiceCancelResponseCodeConstant } from '../constants/invoice-cancel-response-code.constant';
 import { InvoiceCancelRequestDto } from '../requests/invoice-cancel.request.dto';
 import { InvoiceGenerateRequestDto } from '../requests/invoice-generate.request.dto';
 import { InvoiceIssueRequestDto } from '../requests/invoice-issue.request.dto';
 import { InvoiceListRequest } from '../requests/invoice-list.request.dto';
 import { InvoiceUpdateRequestDto } from '../requests/invoice-update.request.dto';
+import { InvoiceCancelResultResponseDto } from '../responses/invoice-cancel-result.response.dto';
 import { InvoiceCancelResponseDto } from '../responses/invoice-cancel.response.dto';
 import { InvoiceDetailResponseDto } from '../responses/invoice-detail.response.dto';
 import { InvoiceGenerateResponseDto } from '../responses/invoice-generate.response.dto';
@@ -56,6 +62,7 @@ import { InvoiceIssueResponseDto } from '../responses/invoice-issue.response.dto
 import { InvoiceListResponseDto } from '../responses/invoice-list.response.dto';
 import { InvoiceUpdateResponseDto } from '../responses/invoice-update.response.dto';
 import { InvoiceTenantDetailResponseDto } from '../responses/invoice-tenant-detail.response.dto';
+import { PaymentCancelOperationDto } from '../responses/payment-cancel-operation.dto';
 
 @ApiTags('Invoice')
 @ApiBearerAuth()
@@ -223,25 +230,63 @@ export class InvoiceController {
 
   @Post(':invoiceId/cancel-invoice')
   @HttpCode(HttpStatus.OK)
-  @ResponseCode('INVOICE_CANCELLED')
   @ApiOperation({
     operationId: 'postInvoicesInvoiceidCancelInvoice',
-    summary: 'Void invoice',
+    summary: 'Void an invoice',
   })
   @ApiSuccessResponse({
     status: HttpStatus.OK,
-    code: 'INVOICE_CANCELLED',
+    code: InvoiceCancelResponseCodeConstant.INVOICE_CANCELLED,
     dataDto: InvoiceCancelResponseDto,
   })
+  @ApiHeader({
+    name: 'Idempotency-Key',
+    required: true,
+    schema: { type: 'string', format: 'uuid' },
+    description:
+      'Cancellation request ID. Legacy pending invoices can omit it.',
+  })
+  @ApiSuccessResponse({
+    status: HttpStatus.ACCEPTED,
+    code: InvoiceCancelResponseCodeConstant.INVOICE_CANCELLATION_PENDING,
+    dataDto: PaymentCancelOperationDto,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'BAD_REQUEST or INVALID_REQUEST_BODY',
+  })
+  @ApiResponse({ status: 401, description: 'UNAUTHORIZED' })
+  @ApiResponse({ status: 403, description: 'FORBIDDEN' })
+  @ApiResponse({ status: 404, description: 'INVOICE_NOT_FOUND' })
+  @ApiResponse({
+    status: 409,
+    description:
+      'INVOICE_ALREADY_PAID, INVOICE_ALREADY_VOIDED, INVOICE_HAS_RECEIPTS, INVOICE_PAYMENT_CLOSING, or IDEMPOTENCY_KEY_REUSED',
+  })
+  @ApiResponse({ status: 422, description: 'VALIDATION_FAILED' })
+  @ApiResponse({ status: 429, description: 'Too many requests' })
+  @ApiResponse({ status: 500, description: 'INTERNAL_SERVER_ERROR' })
+  @ApiResponse({ status: 503, description: 'DEPENDENCY_UNAVAILABLE' })
   async cancel(
     @CurrentUser() user: AuthenticatedUser,
     @Param('invoiceId', ParseUUIDPipe) invoiceId: Uuid,
+    @Headers('idempotency-key') idempotencyKey: string | undefined,
     @Body() request: InvoiceCancelRequestDto,
-  ): Promise<InvoiceCancelResponseDto> {
-    const invoice = await this.commands.execute<
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<InvoiceCancelResultResponseDto> {
+    const result = await this.commands.execute<
       InvoiceCancelCommand,
-      InvoiceEntity
-    >(request.toCommand(invoiceId, user.id));
-    return InvoiceCancelResponseDto.fromDomain(invoice);
+      InvoiceCancelResult
+    >(
+      InvoiceCancelRequestDto.toCommand(
+        request,
+        invoiceId,
+        user.id,
+        idempotencyKey,
+      ),
+    );
+    const dto = InvoiceCancelResultResponseDto.fromResult(result);
+    response.status(dto.statusCode);
+    return dto;
   }
 }

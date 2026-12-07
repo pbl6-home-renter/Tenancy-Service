@@ -6,5 +6,6 @@ export class InvoiceCancelCommand implements ICommand {
     readonly invoiceId: Uuid,
     readonly landlordId: Uuid,
     readonly reason: string,
+    readonly requestId?: Uuid,
   ) {}
 }

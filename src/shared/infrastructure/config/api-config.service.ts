@@ -155,6 +155,11 @@ export class ApiConfigService {
         'TENANCY_SERVICE_URL',
         '',
       ),
+      paymentUrl: getConfigString(
+        this.configService,
+        'PAYMENT_SERVICE_URL',
+        '',
+      ).trim(),
       timeoutMs: getConfigNumber(
         this.configService,
         'INTERNAL_HTTP_TIMEOUT_MS',

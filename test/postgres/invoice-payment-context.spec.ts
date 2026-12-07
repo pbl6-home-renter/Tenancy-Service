@@ -1,3 +1,4 @@
+import { invoiceCancelOperationStub } from '../support/invoice-cancel-operation-stub';
 import { memoryPostgres } from '../support/postgres-memory';
 import { CreateInvoicesTable1793867200921 } from 'database/migrations/1793867200921-CreateInvoicesTable';
 import { AddInvoicePaid1796000000000 } from 'database/migrations/1796000000000-AddInvoicePaid';
@@ -289,7 +290,19 @@ describe('Payment context snapshot and migration on disposable PostgreSQL', () =
       new InvoiceOwnershipService(contracts),
       persistence,
       members,
-    ).execute(new InvoiceCancelCommand(other.id, landlordId, 'Correction'));
+      invoiceCancelOperationStub(),
+      {
+        reserve: async () => ({ status: 'reserved' }),
+        complete: async () => true,
+      },
+    ).execute(
+      new InvoiceCancelCommand(
+        other.id,
+        landlordId,
+        'Correction',
+        generateUuid(),
+      ),
+    );
     expect((await invoices.findById(other.id))!.issuedTenantIds).toEqual(
       snapshot,
     );

@@ -1,3 +1,5 @@
+import { invoiceCancelOperationStub } from '../../../support/invoice-cancel-operation-stub';
+import type { InvoiceVoidReservation } from 'modules/invoice/application/ports/invoice-void-payment.port';
 import { ContractMember } from 'modules/contract/domain/entities/contract-member.entity';
 import { ContractMemberRepository } from 'modules/contract/domain/repositories/contract-member.repository';
 import { ContractRepository } from 'modules/contract/domain/repositories/contract.repository';
@@ -89,17 +91,26 @@ function setup(
     ),
   } as unknown as IUnitOfWork;
   const persistence = new InvoicePersistenceService(invoices, outbox);
+  const payment = {
+    reserve: jest.fn(async (): Promise<InvoiceVoidReservation> => ({
+      status: 'reserved',
+    })),
+    complete: jest.fn(async () => true),
+  };
   const handler = new InvoiceCancelCommandHandler(
     invoices,
     unitOfWork,
     new InvoiceOwnershipService(contracts),
     persistence,
     members,
+    invoiceCancelOperationStub(),
+    payment,
   );
   const command = new InvoiceCancelCommand(
     invoice.id,
     landlordId,
     '  Incorrect meter reading  ',
+    status === InvoiceStatus.PENDING ? undefined : generateUuid(),
   );
   return {
     invoice,
@@ -111,6 +122,7 @@ function setup(
     unitOfWork,
     handler,
     command,
+    payment,
   };
 }
 
@@ -137,13 +149,16 @@ describe('InvoiceCancelCommandHandler notification', () => {
       landlordId,
     );
 
-    await expect(state.handler.execute(state.command)).resolves.toBe(
-      state.invoice,
-    );
+    await expect(state.handler.execute(state.command)).resolves.toEqual({
+      status: 'succeeded',
+      id: state.invoice.id,
+      invoiceStatus: InvoiceStatus.VOID,
+      voidReason: 'Incorrect meter reading',
+    });
 
     expect(state.invoice.status).toBe(InvoiceStatus.VOID);
     expect(state.invoice.voidReason).toBe('Incorrect meter reading');
-    expect(state.unitOfWork.run).toHaveBeenCalledTimes(1);
+    expect(state.unitOfWork.run).toHaveBeenCalledTimes(3);
     expect(state.invoices.findByIdForUpdate).toHaveBeenCalledWith(
       state.invoice.id,
       state.context,
@@ -207,12 +222,16 @@ describe('InvoiceCancelCommandHandler notification', () => {
       InvoiceStatus.PENDING,
     );
 
-    await expect(state.handler.execute(state.command)).resolves.toBe(
-      state.invoice,
-    );
+    await expect(state.handler.execute(state.command)).resolves.toEqual({
+      status: 'succeeded',
+      id: state.invoice.id,
+      invoiceStatus: InvoiceStatus.VOID,
+      voidReason: 'Incorrect meter reading',
+    });
 
     expect(state.invoice.status).toBe(InvoiceStatus.VOID);
     expect(state.members.findActiveByContractAt).not.toHaveBeenCalled();
+    expect(state.payment.reserve).not.toHaveBeenCalled();
     expect(state.invoices.save).toHaveBeenCalledWith(
       state.invoice,
       state.context,
@@ -238,9 +257,12 @@ describe('InvoiceCancelCommandHandler notification', () => {
   ])('still voids successfully with $label', async ({ members }) => {
     const state = setup(members);
 
-    await expect(state.handler.execute(state.command)).resolves.toBe(
-      state.invoice,
-    );
+    await expect(state.handler.execute(state.command)).resolves.toEqual({
+      status: 'succeeded',
+      id: state.invoice.id,
+      invoiceStatus: InvoiceStatus.VOID,
+      voidReason: 'Incorrect meter reading',
+    });
 
     expect(state.invoice.status).toBe(InvoiceStatus.VOID);
     expect(state.invoices.save).toHaveBeenCalledWith(
@@ -312,6 +334,7 @@ describe('InvoiceCancelCommandHandler notification', () => {
         state.invoice.id,
         state.command.landlordId,
         reason as string,
+        state.command.requestId,
       );
 
       await expect(state.handler.execute(command)).rejects.toThrow(
@@ -340,18 +363,50 @@ describe('InvoiceCancelCommandHandler notification', () => {
   it('does not append another notification when cancellation is replayed', async () => {
     const state = setup([member(generateUuid(), '2026-11-01')]);
 
-    await state.handler.execute(state.command);
-    await expect(state.handler.execute(state.command)).rejects.toThrow(
-      InvoiceAlreadyVoidedException,
-    );
+    const result = await state.handler.execute(state.command);
+    await expect(state.handler.execute(state.command)).resolves.toEqual(result);
+    expect(state.payment.reserve).toHaveBeenCalledTimes(1);
+    expect(state.payment.complete).toHaveBeenCalledTimes(1);
 
     expect(state.members.findActiveByContractAt).toHaveBeenCalledTimes(1);
     expect(state.invoices.save).toHaveBeenCalledTimes(1);
     expect(state.outbox.append).toHaveBeenCalledTimes(1);
   });
 
+  it('rejects an issued invoice without an idempotency key before calling Payment', async () => {
+    const state = setup();
+    const command = new InvoiceCancelCommand(
+      state.invoice.id,
+      state.command.landlordId,
+      'Correction',
+    );
+    await expect(state.handler.execute(command)).rejects.toMatchObject({
+      code: 'VALIDATION_FAILED',
+    });
+    expect(state.payment.reserve).not.toHaveBeenCalled();
+  });
+
+  it.each(['INVOICE_HAS_RECEIPTS', 'INVOICE_PAYMENT_CLOSING'])(
+    'replays a definitive Payment denial (%s)',
+    async (code) => {
+      const state = setup();
+      state.payment.reserve.mockResolvedValueOnce({ status: 'denied', code });
+      await expect(state.handler.execute(state.command)).rejects.toMatchObject({
+        code,
+        statusCode: 409,
+      });
+      await expect(state.handler.execute(state.command)).rejects.toMatchObject({
+        code,
+        statusCode: 409,
+      });
+      expect(state.payment.reserve).toHaveBeenCalledTimes(1);
+      expect(state.payment.complete).not.toHaveBeenCalled();
+      expect(state.invoices.save).not.toHaveBeenCalled();
+    },
+  );
+
   it('propagates outbox failure through the cancellation transaction', async () => {
-    const state = setup([member(generateUuid(), '2026-11-01')]);
+    const state = setup([], InvoiceStatus.PENDING);
     const failure = new Error('outbox unavailable');
     (state.outbox.append as jest.Mock).mockRejectedValueOnce(failure);
 
@@ -369,7 +424,7 @@ describe('InvoiceCancelCommandHandler notification', () => {
   });
 
   it('propagates save failure without appending events', async () => {
-    const state = setup([member(generateUuid(), '2026-11-01')]);
+    const state = setup([], InvoiceStatus.PENDING);
     const failure = new Error('save unavailable');
     (state.invoices.save as jest.Mock).mockRejectedValueOnce(failure);
 
