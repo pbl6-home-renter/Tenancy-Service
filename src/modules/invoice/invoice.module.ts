@@ -29,6 +29,9 @@ import { TypeOrmInvoiceIdempotencyRepository } from './infrastructure/persistenc
 import { InvoiceIdempotencyTypeormEntity } from './infrastructure/persistence/invoice-idempotency.typeorm-entity';
 import { TypeOrmInvoiceReadAdapter } from './infrastructure/persistence/invoice-read.adapter';
 import { InvoiceTypeormEntity } from './infrastructure/persistence/invoice.typeorm-entity';
+import { InvoiceVoidPaymentAdapter } from './infrastructure/adapters/invoice-void-payment.adapter';
+import { TypeOrmInvoiceCancelOperationRepository } from './infrastructure/persistence/invoice-cancel-operation.repository';
+import { InvoiceCancelOperationTypeormEntity } from './infrastructure/persistence/invoice-cancel-operation.typeorm-entity';
 import { INVOICE_DI_TOKEN } from './invoice.di-token';
 import { InvoicePaymentInternalController } from './presentation/http/controllers/invoice-payment-internal.controller';
 import { InvoicePaymentContextQueryHandler } from './application/queries/invoice-payment-context/invoice-payment-context.query.handler';
@@ -40,6 +43,7 @@ import { TypeOrmInvoicePaymentContextAdapter } from './infrastructure/persistenc
     TypeOrmModule.forFeature([
       InvoiceTypeormEntity,
       InvoiceIdempotencyTypeormEntity,
+      InvoiceCancelOperationTypeormEntity,
     ]),
     BuildingModule,
     ContractModule,
@@ -70,6 +74,14 @@ import { TypeOrmInvoicePaymentContextAdapter } from './infrastructure/persistenc
     InvoiceIssueCommandHandler,
     InvoiceUpdateCommandHandler,
     InvoiceCancelCommandHandler,
+    {
+      provide: INVOICE_DI_TOKEN.CANCEL_OPERATION,
+      useClass: TypeOrmInvoiceCancelOperationRepository,
+    },
+    {
+      provide: INVOICE_DI_TOKEN.VOID_PAYMENT,
+      useClass: InvoiceVoidPaymentAdapter,
+    },
     InvoiceMarkPaidCommandHandler,
     InvoiceListQueryHandler,
     InvoiceMyListQueryHandler,

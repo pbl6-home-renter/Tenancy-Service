@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Uuid } from 'shared/domain/value-objects/uuid.vo';
-import { InvoiceEntity } from '../../../domain/entities/invoice.entity';
+import type { InvoiceCancelResult } from '../../../application/commands/invoice-cancel/invoice-cancel.result';
 import { InvoiceStatus } from '../../../domain/enums/invoice-status.enum';
 
 export class InvoiceCancelResponseDto {
@@ -9,11 +9,13 @@ export class InvoiceCancelResponseDto {
   invoiceStatus: InvoiceStatus.VOID;
   @ApiProperty() voidReason: string;
 
-  static fromDomain(invoice: InvoiceEntity): InvoiceCancelResponseDto {
+  static fromResult(
+    result: Extract<InvoiceCancelResult, { status: 'succeeded' }>,
+  ): InvoiceCancelResponseDto {
     return Object.assign(new InvoiceCancelResponseDto(), {
-      id: invoice.id,
+      id: result.id,
       invoiceStatus: InvoiceStatus.VOID,
-      voidReason: invoice.voidReason!,
+      voidReason: result.voidReason,
     });
   }
 }

@@ -9,17 +9,23 @@ export interface InternalHttpGetOptions {
   bearerToken?: string;
 }
 
-/**
- * Synchronous reads from another service. Writes go through events, never this client.
- *
- * Resolves with the peer's `data` (envelope unwrapped). Rejects with
- * `PeerServiceUnavailableException` or `PeerServiceRequestException`; there is no retry,
- * so the caller decides between a fallback (display data) and failing closed (decisions).
- */
+export type InternalHttpPostResult<T> =
+  | { kind: 'response'; httpStatus: number; body: T }
+  | { kind: 'unavailable' | 'uncertain' };
+
 export interface IInternalHttpClient {
+  /** Resolves with the peer's unwrapped data or rejects with a peer service exception. */
   get<T>(
     service: PeerService,
     path: string,
     options?: InternalHttpGetOptions,
   ): Promise<T>;
+
+  /** Performs a synchronous POST once. An uncertain outcome may have been applied by the peer. */
+  post<T>(
+    service: PeerService,
+    path: string,
+    body: Record<string, unknown>,
+    timeoutMs?: number,
+  ): Promise<InternalHttpPostResult<T>>;
 }

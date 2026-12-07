@@ -1,0 +1,4 @@
+export const InvoiceCancelResponseCodeConstant = {
+  INVOICE_CANCELLED: 'INVOICE_CANCELLED',
+  INVOICE_CANCELLATION_PENDING: 'INVOICE_CANCELLATION_PENDING',
+} as const;
