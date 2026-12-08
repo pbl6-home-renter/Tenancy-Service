@@ -4,6 +4,7 @@ import { ContractMember } from 'modules/contract/domain/entities/contract-member
 import { ContractMemberRepository } from 'modules/contract/domain/repositories/contract-member.repository';
 import { ContractRepository } from 'modules/contract/domain/repositories/contract.repository';
 import { InvoiceCancelCommand } from 'modules/invoice/application/commands/invoice-cancel/invoice-cancel.command';
+import { InvoiceCancelService } from 'modules/invoice/application/services/invoice-cancel.service';
 import { InvoiceCancelCommandHandler } from 'modules/invoice/application/commands/invoice-cancel/invoice-cancel.command.handler';
 import { InvoiceOwnershipService } from 'modules/invoice/application/services/invoice-ownership.service';
 import { InvoicePersistenceService } from 'modules/invoice/application/services/invoice-persistence.service';
@@ -97,14 +98,19 @@ function setup(
     })),
     complete: jest.fn(async () => true),
   };
+  const operations = invoiceCancelOperationStub();
   const handler = new InvoiceCancelCommandHandler(
-    invoices,
     unitOfWork,
     new InvoiceOwnershipService(contracts),
-    persistence,
-    members,
-    invoiceCancelOperationStub(),
-    payment,
+    operations,
+    new InvoiceCancelService(
+      invoices,
+      unitOfWork,
+      persistence,
+      members,
+      operations,
+      payment,
+    ),
   );
   const command = new InvoiceCancelCommand(
     invoice.id,
@@ -158,7 +164,7 @@ describe('InvoiceCancelCommandHandler notification', () => {
 
     expect(state.invoice.status).toBe(InvoiceStatus.VOID);
     expect(state.invoice.voidReason).toBe('Incorrect meter reading');
-    expect(state.unitOfWork.run).toHaveBeenCalledTimes(3);
+    expect(state.unitOfWork.run).toHaveBeenCalledTimes(4);
     expect(state.invoices.findByIdForUpdate).toHaveBeenCalledWith(
       state.invoice.id,
       state.context,

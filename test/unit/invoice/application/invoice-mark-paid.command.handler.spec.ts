@@ -1,6 +1,7 @@
 import { invoiceCancelOperationStub } from '../../../support/invoice-cancel-operation-stub';
 import { InvoiceMarkPaidCommand } from 'modules/invoice/application/commands/invoice-mark-paid/invoice-mark-paid.command';
 import { InvoiceMarkPaidCommandHandler } from 'modules/invoice/application/commands/invoice-mark-paid/invoice-mark-paid.command.handler';
+import { InvoiceCancelService } from 'modules/invoice/application/services/invoice-cancel.service';
 import { InvoiceCancelCommandHandler } from 'modules/invoice/application/commands/invoice-cancel/invoice-cancel.command.handler';
 import { InvoiceCancelCommand } from 'modules/invoice/application/commands/invoice-cancel/invoice-cancel.command';
 import { InvoiceOwnershipService } from 'modules/invoice/application/services/invoice-ownership.service';
@@ -138,14 +139,19 @@ describe('InvoiceMarkPaidCommandHandler', () => {
   it('rejects cancellation of a paid invoice without save or notification', async () => {
     const s = setup(InvoiceStatus.PAID);
     const members = { findActiveByContractAt: jest.fn() };
+    const operations = invoiceCancelOperationStub();
     const cancel = new InvoiceCancelCommandHandler(
-      s.invoices as unknown as InvoiceRepository,
       s.uow,
       s.ownership,
-      s.persistence,
-      members as unknown as ContractMemberRepository,
-      invoiceCancelOperationStub(),
-      { reserve: jest.fn(), complete: jest.fn() },
+      operations,
+      new InvoiceCancelService(
+        s.invoices as unknown as InvoiceRepository,
+        s.uow,
+        s.persistence,
+        members as unknown as ContractMemberRepository,
+        operations,
+        { reserve: jest.fn(), complete: jest.fn() },
+      ),
     );
     await expect(
       cancel.execute(

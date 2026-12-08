@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type { Uuid } from 'shared/domain/value-objects/uuid.vo';
-import type { InvoiceCancelResult } from '../../../application/commands/invoice-cancel/invoice-cancel.result';
+import type { InvoiceCancelRequestGetByIdResult } from '../../../application/queries/invoice-cancel-request-get-by-id/invoice-cancel-request-get-by-id.result';
 import { InvoiceStatus } from '../../../domain/enums/invoice-status.enum';
 
 export class PaymentCancelOperationDto {
@@ -17,7 +17,7 @@ export class PaymentCancelOperationDto {
   failureCode?: string | null;
 
   static fromResult(
-    result: Extract<InvoiceCancelResult, { status: 'pending' }>,
+    result: InvoiceCancelRequestGetByIdResult,
   ): PaymentCancelOperationDto {
     return Object.assign(new PaymentCancelOperationDto(), result);
   }

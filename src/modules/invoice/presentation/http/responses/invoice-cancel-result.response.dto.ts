@@ -10,7 +10,8 @@ export class InvoiceCancelResultResponseDto implements SuccessResponse<
 > {
   private constructor(
     readonly statusCode: HttpStatus.OK | HttpStatus.ACCEPTED,
-    readonly code: (typeof Code)[keyof typeof Code],
+    readonly code:
+      typeof Code.INVOICE_CANCELLED | typeof Code.INVOICE_CANCELLATION_PENDING,
     readonly data: InvoiceCancelResponseDto | PaymentCancelOperationDto,
   ) {}
 

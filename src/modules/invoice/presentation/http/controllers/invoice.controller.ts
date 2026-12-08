@@ -34,6 +34,8 @@ import {
   InvoiceListView,
 } from '../../../application/ports/invoice-read.port';
 import { InvoiceDetailQuery } from '../../../application/queries/invoice-detail/invoice-detail.query';
+import { InvoiceCancelRequestGetByIdQuery } from '../../../application/queries/invoice-cancel-request-get-by-id/invoice-cancel-request-get-by-id.query';
+import type { InvoiceCancelRequestGetByIdResult } from '../../../application/queries/invoice-cancel-request-get-by-id/invoice-cancel-request-get-by-id.result';
 import { InvoiceListQuery } from '../../../application/queries/invoice-list/invoice-list.query';
 import { InvoiceEntity } from '../../../domain/entities/invoice.entity';
 import { AuthenticatedUser } from 'shared/application/auth/authenticated-user';
@@ -148,6 +150,39 @@ export class InvoiceController {
       data: result.data.map(InvoiceListResponseDto.fromView),
       pagination: result.pagination,
     });
+  }
+
+  @Get(':invoiceId/cancel-requests/:requestId')
+  @AllowLocked(UserRole.LANDLORD)
+  @HttpCode(HttpStatus.OK)
+  @ResponseCode(
+    InvoiceCancelResponseCodeConstant.INVOICE_CANCELLATION_STATUS_FETCHED,
+  )
+  @ApiOperation({
+    operationId: 'getInvoiceCancelRequestStatus',
+    summary: 'Read invoice cancellation operation status',
+  })
+  @ApiSuccessResponse({
+    status: HttpStatus.OK,
+    code: InvoiceCancelResponseCodeConstant.INVOICE_CANCELLATION_STATUS_FETCHED,
+    dataDto: PaymentCancelOperationDto,
+  })
+  @ApiResponse({ status: 401, description: 'UNAUTHORIZED' })
+  @ApiResponse({ status: 403, description: 'FORBIDDEN' })
+  @ApiResponse({
+    status: 404,
+    description: 'INVOICE_NOT_FOUND or CANCELLATION_REQUEST_NOT_FOUND',
+  })
+  async cancelRequestStatus(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('invoiceId', ParseUUIDPipe) invoiceId: Uuid,
+    @Param('requestId', ParseUUIDPipe) requestId: Uuid,
+  ): Promise<PaymentCancelOperationDto> {
+    const operation = await this.queries.execute<
+      InvoiceCancelRequestGetByIdQuery,
+      InvoiceCancelRequestGetByIdResult
+    >(new InvoiceCancelRequestGetByIdQuery(invoiceId, requestId, user.id));
+    return PaymentCancelOperationDto.fromResult(operation);
   }
 
   @Get(':invoiceId')
