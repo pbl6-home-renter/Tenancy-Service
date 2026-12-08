@@ -59,6 +59,13 @@ export class InvoiceCancelOperation extends BaseEntity {
     return this.props.phase;
   }
 
+  get isTerminal(): boolean {
+    return (
+      this.phase === InvoiceCancelPhase.SUCCEEDED ||
+      this.phase === InvoiceCancelPhase.FAILED
+    );
+  }
+
   get hasUnresolvedReservations(): boolean {
     return this.props.unresolvedReservations > 0;
   }

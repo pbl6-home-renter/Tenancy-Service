@@ -21,6 +21,7 @@ import { InvoiceOwnershipService } from 'modules/invoice/application/services/in
 import { InvoicePersistenceService } from 'modules/invoice/application/services/invoice-persistence.service';
 import { InvoiceMarkPaidCommandHandler } from 'modules/invoice/application/commands/invoice-mark-paid/invoice-mark-paid.command.handler';
 import { InvoiceMarkPaidCommand } from 'modules/invoice/application/commands/invoice-mark-paid/invoice-mark-paid.command';
+import { InvoiceCancelService } from 'modules/invoice/application/services/invoice-cancel.service';
 import { InvoiceCancelCommandHandler } from 'modules/invoice/application/commands/invoice-cancel/invoice-cancel.command.handler';
 import { InvoiceCancelCommand } from 'modules/invoice/application/commands/invoice-cancel/invoice-cancel.command';
 import { InvoiceEntity } from 'modules/invoice/domain/entities/invoice.entity';
@@ -284,17 +285,22 @@ describe('Payment context snapshot and migration on disposable PostgreSQL', () =
     const other = await pending();
     await issue.issue(other.id, landlordId);
     const snapshot = (await invoices.findById(other.id))!.issuedTenantIds;
+    const operations = invoiceCancelOperationStub();
     await new InvoiceCancelCommandHandler(
-      invoices,
       uow,
       new InvoiceOwnershipService(contracts),
-      persistence,
-      members,
-      invoiceCancelOperationStub(),
-      {
-        reserve: async () => ({ status: 'reserved' }),
-        complete: async () => true,
-      },
+      operations,
+      new InvoiceCancelService(
+        invoices,
+        uow,
+        persistence,
+        members,
+        operations,
+        {
+          reserve: async () => ({ status: 'reserved' }),
+          complete: async () => true,
+        },
+      ),
     ).execute(
       new InvoiceCancelCommand(
         other.id,

@@ -1,9 +1,13 @@
 import { DataSource } from 'typeorm';
+import { InvoiceCancelRecoveryHandler } from 'modules/invoice/application/invoice-cancel-recovery/invoice-cancel-recovery.handler';
+import { InvoiceCancelRequestGetByIdQuery } from 'modules/invoice/application/queries/invoice-cancel-request-get-by-id/invoice-cancel-request-get-by-id.query';
+import { InvoiceCancelRequestGetByIdQueryHandler } from 'modules/invoice/application/queries/invoice-cancel-request-get-by-id/invoice-cancel-request-get-by-id.query.handler';
 import { ContractMemberTypeormEntity } from 'modules/contract/infrastructure/persistence/contract-member.entity';
 import { TypeOrmContractMemberRepository } from 'modules/contract/infrastructure/persistence/contract-member.repository';
 import { ContractTypeormEntity } from 'modules/contract/infrastructure/persistence/contract.entity';
 import { TypeOrmContractRepository } from 'modules/contract/infrastructure/persistence/contract.repository';
 import { InvoiceCancelCommand } from 'modules/invoice/application/commands/invoice-cancel/invoice-cancel.command';
+import { InvoiceCancelService } from 'modules/invoice/application/services/invoice-cancel.service';
 import { InvoiceCancelCommandHandler } from 'modules/invoice/application/commands/invoice-cancel/invoice-cancel.command.handler';
 import type { InvoiceVoidReservation } from 'modules/invoice/application/ports/invoice-void-payment.port';
 import { InvoiceOwnershipService } from 'modules/invoice/application/services/invoice-ownership.service';
@@ -43,6 +47,10 @@ describePostgres('P14-05e cancellation on PostgreSQL', () => {
   let command: InvoiceCancelCommand;
   let handler: InvoiceCancelCommandHandler;
   let transaction: TypeOrmUnitOfWork;
+  let operations: TypeOrmInvoiceCancelOperationRepository;
+  let cancellation: InvoiceCancelService;
+  let recovery: InvoiceCancelRecoveryHandler;
+  let statusQuery: InvoiceCancelRequestGetByIdQueryHandler;
   const landlordId = generateUuid();
   const tenantId = generateUuid();
   const reserve = jest.fn(async (): Promise<InvoiceVoidReservation> => ({
@@ -70,20 +78,33 @@ describePostgres('P14-05e cancellation on PostgreSQL', () => {
     const invoices = new TypeOrmInvoiceRepository(
       db.getRepository(InvoiceTypeormEntity),
     );
-    handler = new InvoiceCancelCommandHandler(
+    const ownership = new InvoiceOwnershipService(
+      new TypeOrmContractRepository(db.getRepository(ContractTypeormEntity)),
+    );
+    operations = new TypeOrmInvoiceCancelOperationRepository(
+      db.getRepository(InvoiceCancelOperationTypeormEntity),
+    );
+    cancellation = new InvoiceCancelService(
       invoices,
       transaction,
-      new InvoiceOwnershipService(
-        new TypeOrmContractRepository(db.getRepository(ContractTypeormEntity)),
-      ),
       new InvoicePersistenceService(invoices, outbox),
       new TypeOrmContractMemberRepository(
         db.getRepository(ContractMemberTypeormEntity),
       ),
-      new TypeOrmInvoiceCancelOperationRepository(
-        db.getRepository(InvoiceCancelOperationTypeormEntity),
-      ),
+      operations,
       { reserve, complete },
+    );
+    handler = new InvoiceCancelCommandHandler(
+      transaction,
+      ownership,
+      operations,
+      cancellation,
+    );
+    recovery = new InvoiceCancelRecoveryHandler(operations, cancellation);
+    statusQuery = new InvoiceCancelRequestGetByIdQueryHandler(
+      invoices,
+      operations,
+      ownership,
     );
 
     const buildingId = generateUuid();
@@ -134,6 +155,23 @@ describePostgres('P14-05e cancellation on PostgreSQL', () => {
     return db
       .getRepository(InvoiceCancelOperationTypeormEntity)
       .findOneByOrFail({ requestId: command.requestId! });
+  }
+
+  async function poll(
+    id = invoiceId,
+    requestId = command.requestId!,
+    actorId = landlordId,
+  ) {
+    return statusQuery.execute(
+      new InvoiceCancelRequestGetByIdQuery(id, requestId, actorId),
+    );
+  }
+
+  async function ageOperation() {
+    await db.query(
+      "UPDATE invoice_cancel_operations SET updated_at = NOW() - interval '1 minute' WHERE request_id = $1",
+      [command.requestId],
+    );
   }
 
   async function eventTypes() {
@@ -351,5 +389,191 @@ describePostgres('P14-05e cancellation on PostgreSQL', () => {
     });
     expect(await invoiceStatus()).toBe('issued');
     expect(await eventTypes()).toEqual([]);
+  });
+
+  it('polls the owner-scoped stored operation without touching Payment or retry timestamps', async () => {
+    reserve.mockResolvedValueOnce({ status: 'uncertain' });
+    await handler.execute(command);
+    const before = await operation();
+    for (let read = 0; read < 3; read++) {
+      expect(await poll()).toEqual({
+        requestId: command.requestId,
+        status: 'pending',
+        invoiceStatus: 'issued',
+      });
+    }
+    expect(await operation()).toEqual(before);
+    expect(reserve).toHaveBeenCalledTimes(1);
+    expect(complete).not.toHaveBeenCalled();
+    await expect(
+      poll(invoiceId, command.requestId, generateUuid()),
+    ).rejects.toMatchObject({ statusCode: 403, code: 'FORBIDDEN' });
+    await expect(poll(generateUuid())).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'INVOICE_NOT_FOUND',
+    });
+    await expect(poll(invoiceId, generateUuid())).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'CANCELLATION_REQUEST_NOT_FOUND',
+    });
+
+    const foreignRequest = generateUuid();
+    await db.query(
+      'INSERT INTO invoice_cancel_operations (request_id, invoice_id, actor_id, reason, phase) VALUES ($1, $2, $3, $4, $5)',
+      [
+        foreignRequest,
+        generateUuid(),
+        landlordId,
+        'Different invoice',
+        InvoiceCancelPhase.SUCCEEDED,
+      ],
+    );
+    await expect(poll(invoiceId, foreignRequest)).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'CANCELLATION_REQUEST_NOT_FOUND',
+    });
+    await ageOperation();
+    await recovery.execute();
+  });
+
+  it('keeps a lost reserve pending after a replay denial and later recovers with that UUID', async () => {
+    reserve.mockResolvedValueOnce({ status: 'uncertain' });
+    await handler.execute(command);
+    reserve.mockResolvedValueOnce({
+      status: 'denied',
+      code: 'INVOICE_PAYMENT_CLOSING',
+    });
+    await ageOperation();
+    await recovery.execute();
+    expect(await poll()).toMatchObject({
+      status: 'pending',
+      invoiceStatus: 'issued',
+    });
+    expect(complete).not.toHaveBeenCalled();
+    await recovery.execute();
+    expect(reserve).toHaveBeenCalledTimes(2);
+
+    await ageOperation();
+    await recovery.execute();
+    expect(await poll()).toMatchObject({
+      status: 'succeeded',
+      invoiceStatus: 'void',
+    });
+    expect(reserve.mock.calls).toEqual(
+      Array(3).fill([invoiceId, landlordId, command.requestId]),
+    );
+    expect(complete.mock.calls).toEqual([[invoiceId, command.requestId, true]]);
+  });
+
+  it('recovers a void with a lost commit acknowledgement and a lost completion response', async () => {
+    const run = transaction.run.bind(transaction);
+    let attempts = 0;
+    jest.spyOn(transaction, 'run').mockImplementation(async (work) => {
+      const attempt = ++attempts;
+      if (attempt === 3) throw new Error('Database verification unavailable');
+      const result = await run(work);
+      if (attempt === 2) throw new Error('Commit reply lost');
+      return result;
+    });
+    await expect(handler.execute(command)).resolves.toMatchObject({
+      status: 'pending',
+    });
+    expect(await poll()).toMatchObject({
+      status: 'pending',
+      invoiceStatus: 'void',
+    });
+    complete.mockResolvedValueOnce(false);
+    await ageOperation();
+    await recovery.execute();
+    expect(await poll()).toMatchObject({
+      status: 'pending',
+      invoiceStatus: 'void',
+    });
+    await ageOperation();
+    await recovery.execute();
+    await recovery.execute();
+    expect(await poll()).toMatchObject({
+      status: 'succeeded',
+      invoiceStatus: 'void',
+    });
+    expect(reserve).toHaveBeenCalledTimes(1);
+    expect(complete.mock.calls).toEqual(
+      Array(2).fill([invoiceId, command.requestId, true]),
+    );
+    expect(await eventTypes()).toEqual([
+      'invoice.voided',
+      'notification.requested',
+    ]);
+  });
+
+  it('replays only release after a rolled-back void and lost completion response', async () => {
+    jest
+      .spyOn(outbox, 'append')
+      .mockRejectedValueOnce(new Error('Outbox write failed'));
+    complete.mockImplementationOnce(async () => {
+      expect(await operation()).toMatchObject({
+        phase: InvoiceCancelPhase.RELEASE_PENDING,
+      });
+      expect(await invoiceStatus()).toBe('issued');
+      return false;
+    });
+    await handler.execute(command);
+    expect((await poll()).failureCode).toBeUndefined();
+    await ageOperation();
+    await recovery.execute();
+    expect(await poll()).toEqual({
+      requestId: command.requestId,
+      status: 'failed',
+      invoiceStatus: 'issued',
+      failureCode: 'DEPENDENCY_UNAVAILABLE',
+    });
+    await expect(handler.execute(command)).rejects.toMatchObject({
+      code: 'DEPENDENCY_UNAVAILABLE',
+    });
+    expect(reserve).toHaveBeenCalledTimes(1);
+    expect(complete.mock.calls).toEqual(
+      Array(2).fill([invoiceId, command.requestId, false]),
+    );
+    expect(await eventTypes()).toEqual([]);
+  });
+
+  it('rereads under lock when two workers and a POST race for the same operation', async () => {
+    reserve.mockResolvedValueOnce({ status: 'uncertain' });
+    await handler.execute(command);
+    await ageOperation();
+    const workerReserved = gate();
+    const releaseWorkerResponse = gate();
+    reserve.mockImplementationOnce(async () => {
+      workerReserved.resolve();
+      await releaseWorkerResponse.promise;
+      return { status: 'reserved' };
+    });
+    const worker = recovery.execute();
+    await workerReserved.promise;
+    try {
+      await new InvoiceCancelRecoveryHandler(
+        operations,
+        cancellation,
+      ).execute();
+      expect(reserve).toHaveBeenCalledTimes(2);
+      await expect(handler.execute(command)).resolves.toMatchObject({
+        status: 'succeeded',
+      });
+    } finally {
+      releaseWorkerResponse.resolve();
+      await worker;
+    }
+    expect(await poll()).toMatchObject({
+      status: 'succeeded',
+      invoiceStatus: 'void',
+    });
+    expect(reserve.mock.calls).toEqual(
+      Array(3).fill([invoiceId, landlordId, command.requestId]),
+    );
+    expect(complete.mock.calls).toEqual([[invoiceId, command.requestId, true]]);
+    expect(await eventTypes()).toEqual([
+      'invoice.voided',
+      'notification.requested',
+    ]);
   });
 });

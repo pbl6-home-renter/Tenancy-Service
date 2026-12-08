@@ -36,6 +36,10 @@ import { INVOICE_DI_TOKEN } from './invoice.di-token';
 import { InvoicePaymentInternalController } from './presentation/http/controllers/invoice-payment-internal.controller';
 import { InvoicePaymentContextQueryHandler } from './application/queries/invoice-payment-context/invoice-payment-context.query.handler';
 import { TypeOrmInvoicePaymentContextAdapter } from './infrastructure/persistence/invoice-payment-context.adapter';
+import { InvoiceCancelRequestGetByIdQueryHandler } from './application/queries/invoice-cancel-request-get-by-id/invoice-cancel-request-get-by-id.query.handler';
+import { InvoiceCancelService } from './application/services/invoice-cancel.service';
+import { InvoiceCancelRecoveryHandler } from './application/invoice-cancel-recovery/invoice-cancel-recovery.handler';
+import { InvoiceCancelRecoveryScheduler } from './infrastructure/scheduler/invoice-cancel-recovery.scheduler';
 
 @Module({
   imports: [
@@ -74,9 +78,18 @@ import { TypeOrmInvoicePaymentContextAdapter } from './infrastructure/persistenc
     InvoiceIssueCommandHandler,
     InvoiceUpdateCommandHandler,
     InvoiceCancelCommandHandler,
+    InvoiceCancelRequestGetByIdQueryHandler,
+    InvoiceCancelService,
+    InvoiceCancelRecoveryHandler,
+    InvoiceCancelRecoveryScheduler,
+    TypeOrmInvoiceCancelOperationRepository,
     {
       provide: INVOICE_DI_TOKEN.CANCEL_OPERATION,
-      useClass: TypeOrmInvoiceCancelOperationRepository,
+      useExisting: TypeOrmInvoiceCancelOperationRepository,
+    },
+    {
+      provide: INVOICE_DI_TOKEN.CANCEL_RECOVERY_SCAN,
+      useExisting: TypeOrmInvoiceCancelOperationRepository,
     },
     {
       provide: INVOICE_DI_TOKEN.VOID_PAYMENT,

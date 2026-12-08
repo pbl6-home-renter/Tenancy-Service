@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, LessThan, Repository } from 'typeorm';
 import { ValidationException } from 'shared/domain/exceptions/validation.exception';
 import type { TransactionContext } from 'shared/domain/repositories/transaction-context';
 import type { Uuid } from 'shared/domain/value-objects/uuid.vo';
@@ -9,16 +9,39 @@ import {
   withTransaction,
 } from 'shared/infrastructure/database/transaction/typeorm-transaction-context';
 import type { InvoiceCancelOperation } from '../../domain/entities/invoice-cancel-operation.entity';
+import { InvoiceCancelPhase } from '../../domain/enums/invoice-cancel-phase.enum';
 import type { InvoiceCancelOperationRepository } from '../../domain/repositories/invoice-cancel-operation.repository';
+import type { InvoiceCancelRecoveryScanPort } from '../../application/ports/invoice-cancel-recovery-scan.port';
 import { InvoiceCancelOperationTypeormEntity } from './invoice-cancel-operation.typeorm-entity';
 import { InvoiceCancelOperationMapper } from './mappers/invoice-cancel-operation.mapper';
 
 @Injectable()
-export class TypeOrmInvoiceCancelOperationRepository implements InvoiceCancelOperationRepository {
+export class TypeOrmInvoiceCancelOperationRepository
+  implements InvoiceCancelOperationRepository, InvoiceCancelRecoveryScanPort
+{
   constructor(
     @InjectRepository(InvoiceCancelOperationTypeormEntity)
     private readonly repository: Repository<InvoiceCancelOperationTypeormEntity>,
   ) {}
+
+  async findPendingBefore(
+    staleBefore: Date,
+    limit: number,
+  ): Promise<InvoiceCancelOperation[]> {
+    const rows = await this.repository.find({
+      where: {
+        phase: In([
+          InvoiceCancelPhase.RESERVING,
+          InvoiceCancelPhase.VOID_COMMITTED,
+          InvoiceCancelPhase.RELEASE_PENDING,
+        ]),
+        updatedAt: LessThan(staleBefore),
+      },
+      order: { updatedAt: 'ASC', requestId: 'ASC' },
+      take: limit,
+    });
+    return rows.map(InvoiceCancelOperationMapper.toDomain);
+  }
 
   async findById(
     requestId: Uuid,
