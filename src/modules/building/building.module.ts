@@ -15,7 +15,9 @@ import { BUILDING_DI_TOKEN } from './building.di-token';
 import { TrackAsiaGeocodingAdapter } from './infrastructure/geocoding/trackasia-geocoding.adapter';
 import { TypeOrmBuildingRepository } from './infrastructure/persistence/building.repository';
 import { TypeOrmBuildingRoomStatsReader } from './infrastructure/persistence/building-room-stats.reader';
+import { ContractTypeormEntity } from 'modules/contract/infrastructure/persistence/contract.entity';
 import { RoomTypeormEntity } from 'modules/room/infrastructure/persistence/room.typeorm-entity';
+import { TypeOrmBuildingDeletionAdapter } from './infrastructure/persistence/building-deletion.adapter';
 import { BuildingTypeormEntity } from './infrastructure/persistence/building.typeorm-entity';
 import { BuildingApproveCommandHandler } from './application/commands/building-approve/building-approve.command.handler';
 import { BuildingRejectCommandHandler } from './application/commands/building-reject/building-reject.command.handler';
@@ -48,7 +50,11 @@ const queryHandlers = [
 @Module({
   imports: [
     CqrsModule,
-    TypeOrmModule.forFeature([BuildingTypeormEntity, RoomTypeormEntity]),
+    TypeOrmModule.forFeature([
+      BuildingTypeormEntity,
+      RoomTypeormEntity,
+      ContractTypeormEntity,
+    ]),
     HttpModule,
     InternalHttpModule,
     OutboxModule,
@@ -65,6 +71,10 @@ const queryHandlers = [
     {
       provide: BUILDING_DI_TOKEN.ROOM_STATS,
       useClass: TypeOrmBuildingRoomStatsReader,
+    },
+    {
+      provide: BUILDING_DI_TOKEN.DELETION,
+      useClass: TypeOrmBuildingDeletionAdapter,
     },
     {
       provide: BUILDING_DI_TOKEN.REPOSITORY,

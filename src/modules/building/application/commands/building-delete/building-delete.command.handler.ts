@@ -6,9 +6,11 @@ import { OUTBOX_DI_TOKEN } from 'modules/outbox/outbox.di-token';
 import { UNIT_OF_WORK_DI_TOKEN } from 'shared/application/di-tokens';
 import { IUnitOfWork } from 'shared/application/ports/unit-of-work.port';
 import { BUILDING_DI_TOKEN } from '../../../building.di-token';
+import { BuildingHasActiveContractException } from '../../../domain/exceptions/building-has-active-contract.exception';
 import { BuildingNotFoundException } from '../../../domain/exceptions/building-not-found.exception';
 import { BuildingNotOwnedException } from '../../../domain/exceptions/building-not-owned.exception';
 import { BuildingRepository } from '../../../domain/repositories/building.repository';
+import { BuildingDeletionPort } from '../../ports/building-deletion.port';
 import { BuildingDeleteCommand } from './building-delete.command';
 
 @CommandHandler(BuildingDeleteCommand)
@@ -23,6 +25,8 @@ export class BuildingDeleteCommandHandler implements ICommandHandler<
     private readonly unitOfWork: IUnitOfWork,
     @Inject(OUTBOX_DI_TOKEN.REPOSITORY)
     private readonly outboxRepository: OutboxRepository,
+    @Inject(BUILDING_DI_TOKEN.DELETION)
+    private readonly buildingDeletion: BuildingDeletionPort,
   ) {}
 
   async execute(command: BuildingDeleteCommand): Promise<void> {
@@ -41,6 +45,19 @@ export class BuildingDeleteCommandHandler implements ICommandHandler<
         );
       }
 
+      if (
+        await this.buildingDeletion.hasActiveContract(
+          command.buildingId,
+          context,
+        )
+      ) {
+        throw new BuildingHasActiveContractException(command.buildingId);
+      }
+
+      await this.buildingDeletion.softDeleteRoomsAndDraftContracts(
+        command.buildingId,
+        context,
+      );
       building.delete();
       await this.buildingRepository.save(building, context);
       await this.outboxRepository.append(

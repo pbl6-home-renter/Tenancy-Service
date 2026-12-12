@@ -52,6 +52,10 @@ export class RoomDeleteCommandHandler implements ICommandHandler<
       ) {
         throw new RoomHasActiveContractException(command.roomId);
       }
+      await this.activeContractChecker.softDeleteDraftContracts?.(
+        command.roomId,
+        context,
+      );
       room.delete();
       await this.roomRepository.save(room, context);
       await this.outboxRepository.append(

@@ -25,6 +25,11 @@ function setup(options: { room: Room | null; hasActive: boolean }) {
         return options.hasActive;
       },
     ),
+    softDeleteDraftContracts: jest.fn(
+      async (_id: Uuid, passed: TransactionContext) => {
+        expect(passed).toBe(context);
+      },
+    ),
   };
   const unitOfWork = {
     run: jest.fn(async (work: (ctx: TransactionContext) => Promise<unknown>) =>
@@ -54,7 +59,7 @@ describe('RoomDeleteCommandHandler', () => {
   it('rejects deleting a room with an active contract without saving or emitting events', async () => {
     const landlordId = generateUuid();
     const room = createRoom(landlordId);
-    const { handler, roomRepository, outboxRepository } = setup({
+    const { handler, roomRepository, outboxRepository, checker } = setup({
       room,
       hasActive: true,
     });
@@ -63,6 +68,7 @@ describe('RoomDeleteCommandHandler', () => {
       handler.execute(new RoomDeleteCommand(room.id, landlordId)),
     ).rejects.toBeInstanceOf(RoomHasActiveContractException);
     expect(room.isDeleted).toBe(false);
+    expect(checker.softDeleteDraftContracts).not.toHaveBeenCalled();
     expect(roomRepository.save).not.toHaveBeenCalled();
     expect(outboxRepository.append).not.toHaveBeenCalled();
   });
@@ -71,13 +77,14 @@ describe('RoomDeleteCommandHandler', () => {
     const landlordId = generateUuid();
     const room = createRoom(landlordId);
     room.pullDomainEvents();
-    const { handler, roomRepository, outboxRepository } = setup({
+    const { handler, roomRepository, outboxRepository, checker } = setup({
       room,
       hasActive: false,
     });
 
     await handler.execute(new RoomDeleteCommand(room.id, landlordId));
 
+    expect(checker.softDeleteDraftContracts).toHaveBeenCalledTimes(1);
     expect(room.isDeleted).toBe(true);
     expect(roomRepository.save).toHaveBeenCalledTimes(1);
     expect(outboxRepository.append).toHaveBeenCalledTimes(1);
