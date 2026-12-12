@@ -121,7 +121,11 @@ export class TypeOrmInvoiceReadAdapter implements InvoiceReadPort {
       .where('invoice.isDeleted = false')
       .andWhere('contract.isDeleted = false')
       .andWhere('invoice.status IN (:...visibleStatuses)', {
-        visibleStatuses: [InvoiceStatus.ISSUED, InvoiceStatus.PAID],
+        visibleStatuses: [
+          InvoiceStatus.ISSUED,
+          InvoiceStatus.PAID,
+          InvoiceStatus.VOID,
+        ],
       });
     applyContractTenantAccess(query, tenantId);
     if (options.filter?.contractId)
@@ -176,7 +180,11 @@ export class TypeOrmInvoiceReadAdapter implements InvoiceReadPort {
       .addSelect(landlordLockedSql('contract'), 'landlordLocked')
       .andWhere('invoice.id = :id', { id })
       .andWhere('invoice.status IN (:...visibleStatuses)', {
-        visibleStatuses: [InvoiceStatus.ISSUED, InvoiceStatus.PAID],
+        visibleStatuses: [
+          InvoiceStatus.ISSUED,
+          InvoiceStatus.PAID,
+          InvoiceStatus.VOID,
+        ],
       })
       .andWhere('contract.isDeleted = false');
     applyContractTenantAccess(query, tenantId);
