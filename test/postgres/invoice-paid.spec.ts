@@ -215,14 +215,14 @@ describe('P13-07 migration and invoice queries on disposable PostgreSQL', () => 
     expect((await invoices.findById(ids[3]))!.paidAt).toBeNull();
   });
 
-  it('exposes paid to representative/current member, hides pending/void/foreign/departed and supports landlord paid filter', async () => {
+  it('exposes paid and void to representative/current member, hides pending/foreign/departed and supports landlord paid filter', async () => {
     for (const user of [tenantId, memberId]) {
       const page = await reads.findPageByTenant(user, {
         pageNo: 1,
         pageSize: 20,
       });
       expect(page.data.map((row) => row.id).sort()).toEqual(
-        [ids[0], ids[3]].sort(),
+        [ids[0], ids[2], ids[3]].sort(),
       );
       expect(page.data.find((row) => row.id === ids[0])).toMatchObject({
         invoiceStatus: 'paid',
@@ -236,14 +236,21 @@ describe('P13-07 migration and invoice queries on disposable PostgreSQL', () => 
       });
       expect(dto).not.toHaveProperty('paidBy');
       expect(dto).not.toHaveProperty('voidReason');
-      for (const id of [ids[1], ids[2]])
-        expect(await reads.findIssuedByIdForTenant(id, user)).toBeNull();
+      const voidView = await reads.findIssuedByIdForTenant(ids[2], user);
+      expect(InvoiceTenantDetailResponseDto.fromView(voidView!)).toMatchObject({
+        invoiceStatus: 'void',
+      });
+      expect(
+        InvoiceTenantDetailResponseDto.fromView(voidView!),
+      ).not.toHaveProperty('voidReason');
+      expect(await reads.findIssuedByIdForTenant(ids[1], user)).toBeNull();
     }
     for (const user of [departedId, generateUuid()]) {
       expect(
         (await reads.findPageByTenant(user, { pageNo: 1, pageSize: 20 })).data,
       ).toEqual([]);
       expect(await reads.findIssuedByIdForTenant(ids[0], user)).toBeNull();
+      expect(await reads.findIssuedByIdForTenant(ids[2], user)).toBeNull();
     }
     const owner = await reads.findPage(landlordId, {
       pageNo: 1,

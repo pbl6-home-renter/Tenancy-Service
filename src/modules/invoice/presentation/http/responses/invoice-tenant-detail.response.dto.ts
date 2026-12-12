@@ -7,8 +7,11 @@ export class InvoiceTenantDetailResponseDto extends OmitType(
   InvoiceDetailResponseDto,
   ['voidReason'] as const,
 ) {
-  @ApiProperty({ enum: [InvoiceStatus.ISSUED, InvoiceStatus.PAID] })
-  declare invoiceStatus: InvoiceStatus.ISSUED | InvoiceStatus.PAID;
+  @ApiProperty({
+    enum: [InvoiceStatus.ISSUED, InvoiceStatus.PAID, InvoiceStatus.VOID],
+  })
+  declare invoiceStatus:
+    InvoiceStatus.ISSUED | InvoiceStatus.PAID | InvoiceStatus.VOID;
 
   @ApiProperty({ type: Boolean }) landlordLocked: boolean;
 

@@ -11,10 +11,12 @@ export class InvoiceMyListResponseDto implements InvoiceMyListView {
   @ApiProperty() roomName: string;
   @ApiProperty({ example: '2026-10' }) period: string;
   @ApiProperty({ type: String }) totalAmount: string;
-  @ApiProperty({ enum: [InvoiceStatus.ISSUED, InvoiceStatus.PAID] })
-  invoiceStatus: InvoiceStatus.ISSUED | InvoiceStatus.PAID;
+  @ApiProperty({
+    enum: [InvoiceStatus.ISSUED, InvoiceStatus.PAID, InvoiceStatus.VOID],
+  })
+  invoiceStatus: InvoiceStatus.ISSUED | InvoiceStatus.PAID | InvoiceStatus.VOID;
   @ApiProperty({ type: Date, nullable: true }) paidAt: Date | null;
-  @ApiProperty({ type: Date }) issuedAt: Date;
+  @ApiProperty({ type: Date, nullable: true }) issuedAt: Date | null;
 
   static fromView(view: InvoiceMyListView): InvoiceMyListResponseDto {
     return Object.assign(new InvoiceMyListResponseDto(), view);
