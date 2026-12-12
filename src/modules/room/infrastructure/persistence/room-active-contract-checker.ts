@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { TransactionContext } from 'shared/domain/repositories/transaction-context';
 import { Uuid } from 'shared/domain/value-objects/uuid.vo';
 import { withTransaction } from 'shared/infrastructure/database/transaction/typeorm-transaction-context';
@@ -36,5 +36,19 @@ export class TypeOrmRoomActiveContractChecker implements RoomActiveContractCheck
         },
       )
       .getExists();
+  }
+
+  async softDeleteDraftContracts(
+    roomId: Uuid,
+    context: TransactionContext,
+  ): Promise<void> {
+    await withTransaction(this.repository, context).update(
+      {
+        roomId,
+        isDeleted: false,
+        status: In([ContractStatus.DRAFT, ContractStatus.SIGNED]),
+      },
+      { isDeleted: true },
+    );
   }
 }
