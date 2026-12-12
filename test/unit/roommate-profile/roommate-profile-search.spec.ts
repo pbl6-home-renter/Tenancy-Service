@@ -91,30 +91,28 @@ describe('roommate profile search', () => {
     const viewerId = generateUuid();
     const tenantId = generateUuid();
     const inactiveId = generateUuid();
-    const profile = (id: string) =>
-      Object.assign(new RoommateProfileEntity(), {
-        id: generateUuid(),
-        tenantId: id,
-        isVisible: true,
-        bio: 'Hello',
-      });
+    const activeProfile = Object.assign(new RoommateProfileEntity(), {
+      id: generateUuid(),
+      tenantId,
+      isVisible: true,
+      bio: 'Hello',
+    });
     let sql = '';
-    let parameters: Record<string, unknown> = {};
     const candidateRows = jest
       .spyOn(SelectQueryBuilder.prototype, 'getRawMany')
-      .mockResolvedValue([{ tenantId: inactiveId }, { tenantId }]);
-    const count = jest
-      .spyOn(SelectQueryBuilder.prototype, 'getCount')
-      .mockResolvedValue(1);
-    const rows = jest
-      .spyOn(SelectQueryBuilder.prototype, 'getMany')
       .mockImplementation(function (
         this: SelectQueryBuilder<RoommateProfileEntity>,
       ) {
         sql = this.getQuery();
-        parameters = this.getParameters();
-        return Promise.resolve([profile(tenantId)]);
+        return Promise.resolve([
+          { id: generateUuid(), tenantId: inactiveId },
+          { id: activeProfile.id, tenantId },
+        ]);
       });
+    const count = jest.spyOn(SelectQueryBuilder.prototype, 'getCount');
+    const rows = jest
+      .spyOn(SelectQueryBuilder.prototype, 'getMany')
+      .mockResolvedValue([activeProfile]);
     const client = {
       get: jest.fn(
         async (
@@ -154,8 +152,11 @@ describe('roommate profile search', () => {
       expect(sql).toContain('COUNT(DISTINCT COALESCE(cm.tenant_id, cm.id))');
       expect(sql).toContain('cm.left_at > CURRENT_DATE');
       expect(sql).toContain('"p"."tenant_id" != :viewerId');
-      expect(parameters.activeTenantIds).toEqual([tenantId.toLowerCase()]);
-      expect(sql).toContain('LIMIT 20 OFFSET 0');
+      expect(sql).toContain('ORDER BY "p"."created_at" DESC, "p"."id" ASC');
+      // The discoverability SQL runs once: no separate COUNT query.
+      expect(candidateRows).toHaveBeenCalledTimes(1);
+      expect(count).not.toHaveBeenCalled();
+      expect(rows).toHaveBeenCalledTimes(1);
       expect(result.pagination.totalItems).toBe(1);
       expect(result.data).toHaveLength(1);
       expect(result.data[0]).toMatchObject({ tenantId, tenantName: 'Tenant' });

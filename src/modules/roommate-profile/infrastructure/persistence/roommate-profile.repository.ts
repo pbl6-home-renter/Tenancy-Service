@@ -1,13 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, SelectQueryBuilder } from 'typeorm';
-import { OffsetPageQuery } from 'shared/application/pagination/offset-page-query';
-import { PaginatedResult } from 'shared/application/pagination/paginated-result';
+import { In, Repository, SelectQueryBuilder } from 'typeorm';
 import { TransactionContext } from 'shared/domain/repositories/transaction-context';
 import { withTransaction } from 'shared/infrastructure/database/transaction/typeorm-transaction-context';
 import { RoommateProfileDetails } from '../../domain/value-objects/roommate-profile-details.vo';
 import { RoommateProfileRepository } from '../../domain/repositories/roommate-profile.repository';
 import { RoommateProfileReadPort } from '../../application/ports/roommate-profile-read.port';
+import { RoommateCandidate } from '../../application/ports/roommate-candidate';
 import { RoommateProfileEntity } from './roommate-profile.entity';
 
 // Lead tenant counts once; linked current members are distinct by tenant ID.
@@ -92,60 +91,20 @@ export class TypeOrmRoommateProfileRepository
       .getOne();
   }
 
-  async findCandidateTenantIds(
+  async findCandidates(
     viewerId: string,
     preferredArea?: string,
-  ): Promise<string[]> {
-    const rows = await this.candidateQuery(viewerId, preferredArea)
-      .select('p.tenantId', 'tenantId')
-      .getRawMany<{ tenantId: string }>();
-    return rows.map((row) => row.tenantId);
-  }
-
-  async findPage(
-    viewerId: string,
-    activeTenantIds: string[],
-    options: OffsetPageQuery<{ preferredArea?: string }>,
-  ): Promise<PaginatedResult<RoommateProfileEntity>> {
-    const { pageNo, pageSize } = options;
-    if (activeTenantIds.length === 0) {
-      return {
-        data: [],
-        pagination: {
-          type: 'offset',
-          pageNo,
-          pageSize,
-          totalItems: 0,
-          totalPages: 0,
-          hasNextPage: false,
-          hasPreviousPage: pageNo > 1,
-        },
-      };
-    }
-    const query = this.candidateQuery(
-      viewerId,
-      options.filter?.preferredArea,
-    ).andWhere('p.tenantId IN (:...activeTenantIds)', { activeTenantIds });
-    const totalItems = await query.clone().getCount();
-    const data = await query
+  ): Promise<RoommateCandidate[]> {
+    return this.candidateQuery(viewerId, preferredArea)
+      .select('p.id', 'id')
+      .addSelect('p.tenantId', 'tenantId')
       .orderBy('p.createdAt', 'DESC')
       .addOrderBy('p.id', 'ASC')
-      .offset((pageNo - 1) * pageSize)
-      .limit(pageSize)
-      .getMany();
-    const totalPages = Math.ceil(totalItems / pageSize);
-    return {
-      data,
-      pagination: {
-        type: 'offset',
-        pageNo,
-        pageSize,
-        totalItems,
-        totalPages,
-        hasNextPage: pageNo < totalPages,
-        hasPreviousPage: pageNo > 1,
-      },
-    };
+      .getRawMany<RoommateCandidate>();
+  }
+
+  findByIds(ids: string[]): Promise<RoommateProfileEntity[]> {
+    return this.profiles.findBy({ id: In(ids), isDeleted: false });
   }
 
   private candidateQuery(

@@ -59,24 +59,46 @@ export class RoommateProfileService {
     return this.publicView(profile, user);
   }
 
+  /**
+   * The discoverability rule is costly SQL, so it runs once: candidates come
+   * back in search order, inactive tenants are dropped and the page is cut
+   * here, then only the page's rows are loaded.
+   */
   async search(viewerId: string, options: ProfileSearchOptions) {
-    await this.requireActiveTenant(viewerId);
-    const candidateIds = await this.reads.findCandidateTenantIds(
-      viewerId,
-      options.preferredArea,
+    const { pageNo, pageSize } = options;
+    const [, candidates] = await Promise.all([
+      this.requireActiveTenant(viewerId),
+      this.reads.findCandidates(viewerId, options.preferredArea),
+    ]);
+    const users = await this.tenants.findActive(
+      candidates.map((candidate) => candidate.tenantId),
     );
-    const users = await this.tenants.findActive(candidateIds);
-    const page = await this.reads.findPage(viewerId, [...users.keys()], {
-      pageNo: options.pageNo,
-      pageSize: options.pageSize,
-      filter: { preferredArea: options.preferredArea },
-    });
-    const data = page.data.map((p) =>
-      this.publicView(p, users.get(p.tenantId.toLowerCase())!),
+    const active = candidates.filter((candidate) =>
+      users.has(candidate.tenantId.toLowerCase()),
     );
+    const pageIds = active
+      .slice((pageNo - 1) * pageSize, pageNo * pageSize)
+      .map((candidate) => candidate.id);
+    const rows = pageIds.length ? await this.reads.findByIds(pageIds) : [];
+    const rowById = new Map(rows.map((row) => [row.id, row]));
+    const data = pageIds
+      .map((id) => rowById.get(id))
+      .filter((row): row is RoommateProfileRecord => row !== undefined)
+      .map((row) =>
+        this.publicView(row, users.get(row.tenantId.toLowerCase())!),
+      );
+    const totalPages = Math.ceil(active.length / pageSize);
     return {
       data,
-      pagination: page.pagination,
+      pagination: {
+        type: 'offset' as const,
+        pageNo,
+        pageSize,
+        totalItems: active.length,
+        totalPages,
+        hasNextPage: pageNo < totalPages,
+        hasPreviousPage: pageNo > 1,
+      },
     };
   }
 
