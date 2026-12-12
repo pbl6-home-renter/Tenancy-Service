@@ -1,4 +1,6 @@
 import { HttpModule } from '@nestjs/axios';
+import { ContractTypeormEntity } from 'modules/contract/infrastructure/persistence/contract.entity';
+import { TypeOrmBuildingActiveContractChecker } from './infrastructure/persistence/building-active-contract-checker';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CqrsModule } from '@nestjs/cqrs';
@@ -48,7 +50,11 @@ const queryHandlers = [
 @Module({
   imports: [
     CqrsModule,
-    TypeOrmModule.forFeature([BuildingTypeormEntity, RoomTypeormEntity]),
+    TypeOrmModule.forFeature([
+      BuildingTypeormEntity,
+      RoomTypeormEntity,
+      ContractTypeormEntity,
+    ]),
     HttpModule,
     InternalHttpModule,
     OutboxModule,
@@ -59,6 +65,10 @@ const queryHandlers = [
     AdminBuildingController,
   ],
   providers: [
+    {
+      provide: BUILDING_DI_TOKEN.ACTIVE_CONTRACT_CHECKER,
+      useClass: TypeOrmBuildingActiveContractChecker,
+    },
     ...commandHandlers,
     ...queryHandlers,
     { provide: MEDIA_LOOKUP_PORT, useClass: IdentityMediaLookupService },

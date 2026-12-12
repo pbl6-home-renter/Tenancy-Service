@@ -1,4 +1,7 @@
 import { Inject } from '@nestjs/common';
+import { BUILDING_DI_TOKEN } from 'modules/building/building.di-token';
+import { BuildingRepository } from 'modules/building/domain/repositories/building.repository';
+import { BuildingNotFoundException } from 'modules/building/domain/exceptions/building-not-found.exception';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { OutboxMessage } from 'modules/outbox/domain/entities/outbox-message.entity';
 import { OutboxRepository } from 'modules/outbox/domain/repositories/outbox.repository';
@@ -46,6 +49,8 @@ export class ContractActivateCommandHandler implements ICommandHandler<
     @Inject(CONTRACT_DI_TOKEN.TENANT_USER_PROJECTION)
     private readonly tenantUsers: TenantUserProjectionPort,
     private readonly notificationSnapshots: ContractMemberNotificationSnapshotService,
+    @Inject(BUILDING_DI_TOKEN.REPOSITORY)
+    private readonly buildingRepository: BuildingRepository,
   ) {}
 
   async execute(command: ContractActivateCommand): Promise<ContractEntity> {
@@ -105,6 +110,12 @@ export class ContractActivateCommandHandler implements ICommandHandler<
         context,
       );
       if (!room) throw new RoomNotFoundException(contract.roomId);
+      // Serialize against building deletion and reject drafts in deleted buildings.
+      const building = await this.buildingRepository.findByIdForUpdate(
+        room.buildingId,
+        context,
+      );
+      if (!building) throw new BuildingNotFoundException(room.buildingId);
       if (
         await this.contractRepository.existsBlockingByRoom(
           room.id,
