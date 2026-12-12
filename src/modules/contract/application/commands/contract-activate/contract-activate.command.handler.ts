@@ -89,6 +89,19 @@ export class ContractActivateCommandHandler implements ICommandHandler<
           ? null
           : TenantPhone.create(snapshot.tenantPhone);
       if (phone !== null) await this.tenantUsers.lockPhone(phone, context);
+      const roomSnapshot = await this.roomRepository.findById(
+        snapshot.roomId,
+        context,
+      );
+      if (!roomSnapshot) throw new RoomNotFoundException(snapshot.roomId);
+      // Lock the building before contracts: deletion updates its draft contracts.
+      // The reverse order could deadlock activation against cascading deletion.
+      const building = await this.buildingRepository.findByIdForUpdate(
+        roomSnapshot.buildingId,
+        context,
+      );
+      if (!building)
+        throw new BuildingNotFoundException(roomSnapshot.buildingId);
       const contract = await this.contractRepository.findByIdForUpdate(
         command.contractId,
         context,
@@ -110,12 +123,6 @@ export class ContractActivateCommandHandler implements ICommandHandler<
         context,
       );
       if (!room) throw new RoomNotFoundException(contract.roomId);
-      // Serialize against building deletion and reject drafts in deleted buildings.
-      const building = await this.buildingRepository.findByIdForUpdate(
-        room.buildingId,
-        context,
-      );
-      if (!building) throw new BuildingNotFoundException(room.buildingId);
       if (
         await this.contractRepository.existsBlockingByRoom(
           room.id,

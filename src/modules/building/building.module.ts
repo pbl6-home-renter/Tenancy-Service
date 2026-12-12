@@ -1,6 +1,7 @@
 import { HttpModule } from '@nestjs/axios';
 import { ContractTypeormEntity } from 'modules/contract/infrastructure/persistence/contract.entity';
 import { TypeOrmBuildingActiveContractChecker } from './infrastructure/persistence/building-active-contract-checker';
+import { TypeOrmBuildingDraftContractDeleter } from './infrastructure/persistence/building-draft-contract-deleter';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CqrsModule } from '@nestjs/cqrs';
@@ -65,6 +66,10 @@ const queryHandlers = [
     AdminBuildingController,
   ],
   providers: [
+    {
+      provide: BUILDING_DI_TOKEN.DRAFT_CONTRACT_DELETER,
+      useClass: TypeOrmBuildingDraftContractDeleter,
+    },
     {
       provide: BUILDING_DI_TOKEN.ACTIVE_CONTRACT_CHECKER,
       useClass: TypeOrmBuildingActiveContractChecker,

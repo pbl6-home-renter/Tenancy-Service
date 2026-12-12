@@ -1,4 +1,7 @@
 import { Inject } from '@nestjs/common';
+import { BUILDING_DI_TOKEN } from 'modules/building/building.di-token';
+import { BuildingRepository } from 'modules/building/domain/repositories/building.repository';
+import { BuildingNotFoundException } from 'modules/building/domain/exceptions/building-not-found.exception';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { OutboxMessage } from 'modules/outbox/domain/entities/outbox-message.entity';
 import { OutboxRepository } from 'modules/outbox/domain/repositories/outbox.repository';
@@ -33,6 +36,8 @@ export class ContractCreateCommandHandler implements ICommandHandler<
     private readonly outboxRepository: OutboxRepository,
     @Inject(CONTRACT_DI_TOKEN.TENANT_USER_PROJECTION)
     private readonly tenantUsers: TenantUserProjectionPort,
+    @Inject(BUILDING_DI_TOKEN.REPOSITORY)
+    private readonly buildingRepository: BuildingRepository,
   ) {}
 
   execute(command: ContractCreateCommand): Promise<ContractEntity> {
@@ -45,6 +50,21 @@ export class ContractCreateCommandHandler implements ICommandHandler<
       if (command.tenantId === null && phone !== null) {
         await this.tenantUsers.lockPhone(phone, context);
       }
+      const roomSnapshot = await this.roomRepository.findById(
+        command.roomId,
+        context,
+      );
+      if (!roomSnapshot) throw new RoomNotFoundException(command.roomId);
+      if (roomSnapshot.landlordId !== command.landlordId) {
+        throw new RoomNotOwnedException(command.roomId, command.landlordId);
+      }
+      // Share deletion's building lock so a new draft cannot survive the cascade.
+      const building = await this.buildingRepository.findByIdForUpdate(
+        roomSnapshot.buildingId,
+        context,
+      );
+      if (!building)
+        throw new BuildingNotFoundException(roomSnapshot.buildingId);
       const room = await this.roomRepository.findByIdForUpdate(
         command.roomId,
         context,

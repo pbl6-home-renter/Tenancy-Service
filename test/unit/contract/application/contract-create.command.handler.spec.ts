@@ -7,6 +7,7 @@ import { generateUuid } from 'shared/domain/value-objects/uuid.vo';
 import { createLinkDependencies } from '../support/contract-link.fixture';
 import { OutboxRepository } from 'modules/outbox/domain/repositories/outbox.repository';
 import { TenantPhone } from 'modules/contract/domain/value-objects/tenant-phone.vo';
+import { BuildingRepository } from 'modules/building/domain/repositories/building.repository';
 
 describe('ContractCreate tenant identity', () => {
   it.each(['0912345678', '+84912345678'])(
@@ -22,7 +23,13 @@ describe('ContractCreate tenant identity', () => {
         rentPrice: 1,
         depositAmount: 0,
       });
-      const rooms = { findByIdForUpdate: jest.fn(async () => room) };
+      const rooms = {
+        findById: jest.fn(async () => room),
+        findByIdForUpdate: jest.fn(async () => room),
+      };
+      const buildings = {
+        findByIdForUpdate: jest.fn(async () => ({ id: room.buildingId })),
+      };
       const contracts = {
         existsActiveByRoom: jest.fn(async () => false),
         save: jest.fn(),
@@ -33,6 +40,7 @@ describe('ContractCreate tenant identity', () => {
         s.unitOfWork,
         s.outbox as unknown as OutboxRepository,
         s.projection,
+        buildings as unknown as BuildingRepository,
       );
       const command = new ContractCreateCommand(
         room.landlordId,
@@ -57,6 +65,13 @@ describe('ContractCreate tenant identity', () => {
         rooms.findByIdForUpdate.mock.invocationCallOrder[0],
       );
       expect(contracts.save).toHaveBeenCalledWith(result, s.context);
+      expect(buildings.findByIdForUpdate).toHaveBeenCalledWith(
+        room.buildingId,
+        s.context,
+      );
+      expect(
+        buildings.findByIdForUpdate.mock.invocationCallOrder[0],
+      ).toBeLessThan(rooms.findByIdForUpdate.mock.invocationCallOrder[0]);
       expect(s.outbox.append).toHaveBeenCalledWith(
         expect.arrayContaining([
           expect.objectContaining({
@@ -86,11 +101,15 @@ describe('ContractCreate tenant identity', () => {
           save: jest.fn(),
         } as unknown as ContractRepository,
         {
+          findById: jest.fn(async () => room),
           findByIdForUpdate: jest.fn(async () => room),
         } as unknown as RoomRepository,
         s.unitOfWork,
         s.outbox as unknown as OutboxRepository,
         s.projection,
+        {
+          findByIdForUpdate: jest.fn(async () => ({ id: room.buildingId })),
+        } as unknown as BuildingRepository,
       );
       const result = await handler.execute(
         new ContractCreateCommand(

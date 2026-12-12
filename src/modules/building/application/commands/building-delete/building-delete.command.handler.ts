@@ -12,6 +12,7 @@ import { BuildingRepository } from '../../../domain/repositories/building.reposi
 import { BuildingDeleteCommand } from './building-delete.command';
 import { BuildingActiveContractCheckerPort } from '../../ports/building-active-contract-checker.port';
 import { BuildingHasActiveContractException } from '../../../domain/exceptions/building-has-active-contract.exception';
+import { BuildingDraftContractDeleterPort } from '../../ports/building-draft-contract-deleter.port';
 
 @CommandHandler(BuildingDeleteCommand)
 export class BuildingDeleteCommandHandler implements ICommandHandler<
@@ -27,6 +28,8 @@ export class BuildingDeleteCommandHandler implements ICommandHandler<
     private readonly outboxRepository: OutboxRepository,
     @Inject(BUILDING_DI_TOKEN.ACTIVE_CONTRACT_CHECKER)
     private readonly activeContractChecker: BuildingActiveContractCheckerPort,
+    @Inject(BUILDING_DI_TOKEN.DRAFT_CONTRACT_DELETER)
+    private readonly draftContractDeleter: BuildingDraftContractDeleterPort,
   ) {}
 
   async execute(command: BuildingDeleteCommand): Promise<void> {
@@ -52,6 +55,7 @@ export class BuildingDeleteCommandHandler implements ICommandHandler<
         throw new BuildingHasActiveContractException(building.id);
       }
 
+      await this.draftContractDeleter.softDeleteDrafts(building.id, context);
       building.delete();
       await this.buildingRepository.save(building, context);
       await this.outboxRepository.append(
