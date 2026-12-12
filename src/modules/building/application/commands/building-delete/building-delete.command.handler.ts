@@ -10,6 +10,8 @@ import { BuildingNotFoundException } from '../../../domain/exceptions/building-n
 import { BuildingNotOwnedException } from '../../../domain/exceptions/building-not-owned.exception';
 import { BuildingRepository } from '../../../domain/repositories/building.repository';
 import { BuildingDeleteCommand } from './building-delete.command';
+import { BuildingActiveContractCheckerPort } from '../../ports/building-active-contract-checker.port';
+import { BuildingHasActiveContractException } from '../../../domain/exceptions/building-has-active-contract.exception';
 
 @CommandHandler(BuildingDeleteCommand)
 export class BuildingDeleteCommandHandler implements ICommandHandler<
@@ -23,6 +25,8 @@ export class BuildingDeleteCommandHandler implements ICommandHandler<
     private readonly unitOfWork: IUnitOfWork,
     @Inject(OUTBOX_DI_TOKEN.REPOSITORY)
     private readonly outboxRepository: OutboxRepository,
+    @Inject(BUILDING_DI_TOKEN.ACTIVE_CONTRACT_CHECKER)
+    private readonly activeContractChecker: BuildingActiveContractCheckerPort,
   ) {}
 
   async execute(command: BuildingDeleteCommand): Promise<void> {
@@ -39,6 +43,13 @@ export class BuildingDeleteCommandHandler implements ICommandHandler<
           command.buildingId,
           command.landlordId,
         );
+      }
+
+      // Activation holds the same building lock until commit.
+      if (
+        await this.activeContractChecker.hasActiveContract(building.id, context)
+      ) {
+        throw new BuildingHasActiveContractException(building.id);
       }
 
       building.delete();

@@ -3,6 +3,7 @@ jest.mock('@nestjs/swagger', () => ({
 }));
 
 import { plainToInstance } from 'class-transformer';
+import { BuildingRepository } from 'modules/building/domain/repositories/building.repository';
 import { validateSync } from 'class-validator';
 import { ActivateContractRequest } from 'modules/contract/presentation/http/requests/activate-contract.request';
 import { ContractActivateCommand } from 'modules/contract/application/commands/contract-activate/contract-activate.command';
@@ -97,6 +98,11 @@ function setup(
       buildingName: 'Building A',
     })),
   };
+  const buildings = {
+    findByIdForUpdate: jest.fn<Promise<{ id: Uuid } | null>, unknown[]>(
+      async () => ({ id: room.buildingId }),
+    ),
+  };
   const handler = new ContractActivateCommandHandler(
     members as unknown as ContractMemberRepository,
     contracts as unknown as ContractRepository,
@@ -106,6 +112,7 @@ function setup(
     mediaLookup,
     deps.projection,
     snapshots as unknown as ContractMemberNotificationSnapshotService,
+    buildings as unknown as BuildingRepository,
   );
   const command = new ContractActivateCommand(contract.id, landlordId, [
     mediaId,
@@ -122,12 +129,32 @@ function setup(
     contracts,
     rooms,
     snapshots,
+    buildings,
     handler,
     command,
   };
 }
 
 describe('ContractActivateCommandHandler', () => {
+  it('rejects activation in a deleted building without saving or emitting events', async () => {
+    const s = setup();
+    s.buildings.findByIdForUpdate.mockResolvedValue(null);
+    await expect(s.handler.execute(s.command)).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'RESOURCE_NOT_FOUND',
+    });
+    expect(s.buildings.findByIdForUpdate).toHaveBeenCalledWith(
+      s.room.buildingId,
+      s.context,
+    );
+    expect(s.contract.status).toBe('draft');
+    expect(s.room.status).toBe('available');
+    expect(s.members.save).not.toHaveBeenCalled();
+    expect(s.contracts.save).not.toHaveBeenCalled();
+    expect(s.rooms.save).not.toHaveBeenCalled();
+    expect(s.outbox.append).not.toHaveBeenCalled();
+  });
+
   it.each([{}, { signedContractMediaIds: [] }])(
     'rejects missing signed files with 409 SIGNED_FILE_MISSING for %j',
     async (body) => {
@@ -219,6 +246,13 @@ describe('ContractActivateCommandHandler', () => {
         s.context,
       );
       expect(s.contracts.save).toHaveBeenCalledWith(s.contract, s.context);
+      expect(s.buildings.findByIdForUpdate).toHaveBeenCalledWith(
+        s.room.buildingId,
+        s.context,
+      );
+      expect(
+        s.buildings.findByIdForUpdate.mock.invocationCallOrder[0],
+      ).toBeLessThan(s.contracts.save.mock.invocationCallOrder[0]);
       expect(s.rooms.save).toHaveBeenCalledWith(s.room, s.context);
       const [messages, context] = s.outbox.append.mock.calls[0];
       expect(context).toBe(s.context);

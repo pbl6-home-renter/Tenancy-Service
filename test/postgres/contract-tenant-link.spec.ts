@@ -13,6 +13,9 @@ import { ContractUpdateCommand } from 'modules/contract/application/commands/con
 import { IntegrationEvent } from 'shared/application/messaging/integration-event';
 import { Uuid } from 'shared/domain/value-objects/uuid.vo';
 import { memoryPostgres } from '../support/postgres-memory';
+import { BuildingDeleteCommandHandler } from 'modules/building/application/commands/building-delete/building-delete.command.handler';
+import { BuildingDeleteCommand } from 'modules/building/application/commands/building-delete/building-delete.command';
+import { TypeOrmBuildingActiveContractChecker } from 'modules/building/infrastructure/persistence/building-active-contract-checker';
 import { ContractTypeormEntity } from 'modules/contract/infrastructure/persistence/contract.entity';
 import { ContractMemberTypeormEntity } from 'modules/contract/infrastructure/persistence/contract-member.entity';
 import { TenantUserProjectionTypeormEntity } from 'modules/contract/infrastructure/persistence/tenant-user-projection.typeorm-entity';
@@ -152,11 +155,188 @@ describe('Contract tenant linking on PostgreSQL', () => {
       },
       projection,
       notificationSnapshots,
+      new TypeOrmBuildingRepository(
+        db.source.getRepository(BuildingTypeormEntity),
+      ),
     );
     return handler.execute(
       new ContractActivateCommand(contract.id, contract.landlordId, [mediaId]),
     );
   }
+
+  async function deleteBuilding(contract: Awaited<ReturnType<typeof draft>>) {
+    const room = await rooms.findById(contract.roomId);
+    const handler = new BuildingDeleteCommandHandler(
+      new TypeOrmBuildingRepository(
+        db.source.getRepository(BuildingTypeormEntity),
+      ),
+      uow,
+      outbox,
+      new TypeOrmBuildingActiveContractChecker(
+        db.source.getRepository(ContractTypeormEntity),
+      ),
+    );
+    return handler.execute(
+      new BuildingDeleteCommand(contract.landlordId, room!.buildingId),
+    );
+  }
+
+  it('BLD-08: blocks deleting an active building, preserves tenant access and emits no deletion event', async () => {
+    const tenantId = generateUuid();
+    await uow.run((ctx) =>
+      projection.upsert(tenantId, TenantPhone.create('0908800001'), ctx),
+    );
+    const contract = await draft('0908800001');
+    await activate(contract);
+    const room = (await rooms.findById(contract.roomId))!;
+    const before = await db.source.getRepository(OutboxTypeormEntity).count();
+
+    await expect(deleteBuilding(contract)).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'BUILDING_HAS_ACTIVE_CONTRACT',
+    });
+    expect(
+      (
+        await db.source
+          .getRepository(BuildingTypeormEntity)
+          .findOneByOrFail({ id: room.buildingId })
+      ).isDeleted,
+    ).toBe(false);
+    expect((await contracts.findById(contract.id))!.status).toBe(
+      ContractStatus.ACTIVE,
+    );
+    expect(await db.source.getRepository(OutboxTypeormEntity).count()).toBe(
+      before,
+    );
+    const page = await new TypeOrmContractReadRepository(
+      db.source.getRepository(ContractTypeormEntity),
+    ).findPageByTenant(tenantId, { pageNo: 1, pageSize: 20 });
+    expect(page.data.map((item) => item.id)).toContain(contract.id);
+  });
+
+  it('BLD-08: allows deleting a draft-only building but activation then fails without changing data or outbox', async () => {
+    const contract = await draft('0908800002');
+    const room = (await rooms.findById(contract.roomId))!;
+    await deleteBuilding(contract);
+    expect(
+      (
+        await db.source
+          .getRepository(BuildingTypeormEntity)
+          .findOneByOrFail({ id: room.buildingId })
+      ).isDeleted,
+    ).toBe(true);
+    const before = await db.source.getRepository(OutboxTypeormEntity).count();
+
+    await expect(activate(contract)).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'RESOURCE_NOT_FOUND',
+    });
+    expect((await contracts.findById(contract.id))!.status).toBe(
+      ContractStatus.DRAFT,
+    );
+    expect((await rooms.findById(contract.roomId))!.status).toBe('available');
+    expect(await members.findActiveByContract(contract.id)).toEqual([]);
+    expect(await db.source.getRepository(OutboxTypeormEntity).count()).toBe(
+      before,
+    );
+  });
+
+  it.each([
+    {
+      status: 'active',
+      deleted: false,
+      roomDeleted: false,
+      handover: null,
+      cycle: false,
+      blocks: true,
+    },
+    {
+      status: 'active',
+      deleted: false,
+      roomDeleted: true,
+      handover: null,
+      cycle: false,
+      blocks: true,
+    },
+    {
+      status: 'active',
+      deleted: true,
+      roomDeleted: false,
+      handover: null,
+      cycle: false,
+      blocks: false,
+    },
+    {
+      status: 'draft',
+      deleted: false,
+      roomDeleted: false,
+      handover: null,
+      cycle: false,
+      blocks: false,
+    },
+    {
+      status: 'expired',
+      deleted: false,
+      roomDeleted: false,
+      handover: null,
+      cycle: false,
+      blocks: false,
+    },
+    {
+      status: 'terminated',
+      deleted: false,
+      roomDeleted: false,
+      handover: null,
+      cycle: false,
+      blocks: false,
+    },
+    {
+      status: 'terminated',
+      deleted: false,
+      roomDeleted: false,
+      handover: null,
+      cycle: true,
+      blocks: true,
+    },
+    {
+      status: 'terminated',
+      deleted: false,
+      roomDeleted: false,
+      handover: '2026-12-01',
+      cycle: true,
+      blocks: false,
+    },
+  ])(
+    'building deletion checker respects lifecycle state: %j',
+    async (state) => {
+      const contract = await draft('0908800003');
+      const room = (await rooms.findById(contract.roomId))!;
+      await db.postgres.query(
+        'UPDATE contracts SET status = $1, is_deleted = $2, lock_termination_cycle_id = $3, handover_completed_on = $4 WHERE id = $5',
+        [
+          state.status,
+          state.deleted,
+          state.cycle ? generateUuid() : null,
+          state.handover,
+          contract.id,
+        ],
+      );
+      if (state.roomDeleted)
+        await db.postgres.query(
+          'UPDATE rooms SET is_deleted = true WHERE id = $1',
+          [room.id],
+        );
+      const checker = new TypeOrmBuildingActiveContractChecker(
+        db.source.getRepository(ContractTypeormEntity),
+      );
+      expect(
+        await uow.run((ctx) => checker.hasActiveContract(room.buildingId, ctx)),
+      ).toBe(state.blocks);
+      expect(
+        await uow.run((ctx) => checker.hasActiveContract(generateUuid(), ctx)),
+      ).toBe(false);
+    },
+  );
 
   it('links an account that predates the contract, activates its representative, and scopes tenant access', async () => {
     const tenantId = generateUuid();
