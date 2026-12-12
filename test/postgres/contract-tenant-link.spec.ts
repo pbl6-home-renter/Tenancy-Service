@@ -16,6 +16,7 @@ import { memoryPostgres } from '../support/postgres-memory';
 import { BuildingDeleteCommandHandler } from 'modules/building/application/commands/building-delete/building-delete.command.handler';
 import { BuildingDeleteCommand } from 'modules/building/application/commands/building-delete/building-delete.command';
 import { TypeOrmBuildingActiveContractChecker } from 'modules/building/infrastructure/persistence/building-active-contract-checker';
+import { TypeOrmBuildingDraftContractDeleter } from 'modules/building/infrastructure/persistence/building-draft-contract-deleter';
 import { ContractTypeormEntity } from 'modules/contract/infrastructure/persistence/contract.entity';
 import { ContractMemberTypeormEntity } from 'modules/contract/infrastructure/persistence/contract-member.entity';
 import { TenantUserProjectionTypeormEntity } from 'modules/contract/infrastructure/persistence/tenant-user-projection.typeorm-entity';
@@ -116,6 +117,9 @@ describe('Contract tenant linking on PostgreSQL', () => {
       uow,
       outbox,
       projection,
+      new TypeOrmBuildingRepository(
+        db.source.getRepository(BuildingTypeormEntity),
+      ),
     );
     return handler.execute(
       new ContractCreateCommand(
@@ -175,10 +179,27 @@ describe('Contract tenant linking on PostgreSQL', () => {
       new TypeOrmBuildingActiveContractChecker(
         db.source.getRepository(ContractTypeormEntity),
       ),
+      new TypeOrmBuildingDraftContractDeleter(
+        db.source.getRepository(ContractTypeormEntity),
+      ),
     );
     return handler.execute(
       new BuildingDeleteCommand(contract.landlordId, room!.buildingId),
     );
+  }
+
+  async function cloneContract(
+    base: Awaited<ReturnType<typeof draft>>,
+    status = ContractStatus.DRAFT,
+    roomId = base.roomId,
+  ) {
+    const id = generateUuid();
+    await db.postgres.query(
+      `INSERT INTO contracts (id, landlord_id, room_id, tenant_id, tenant_name, tenant_phone, status, deposit_amount, rent_price, start_date, end_date)
+       SELECT $1, landlord_id, $2, tenant_id, tenant_name, tenant_phone, $3, deposit_amount, rent_price, start_date, end_date FROM contracts WHERE id = $4`,
+      [id, roomId, status, base.id],
+    );
+    return id;
   }
 
   it('BLD-08: blocks deleting an active building, preserves tenant access and emits no deletion event', async () => {
@@ -187,6 +208,7 @@ describe('Contract tenant linking on PostgreSQL', () => {
       projection.upsert(tenantId, TenantPhone.create('0908800001'), ctx),
     );
     const contract = await draft('0908800001');
+    const pendingId = await cloneContract(contract);
     await activate(contract);
     const room = (await rooms.findById(contract.roomId))!;
     const before = await db.source.getRepository(OutboxTypeormEntity).count();
@@ -205,6 +227,9 @@ describe('Contract tenant linking on PostgreSQL', () => {
     expect((await contracts.findById(contract.id))!.status).toBe(
       ContractStatus.ACTIVE,
     );
+    expect((await contracts.findById(pendingId))!.status).toBe(
+      ContractStatus.DRAFT,
+    );
     expect(await db.source.getRepository(OutboxTypeormEntity).count()).toBe(
       before,
     );
@@ -214,9 +239,42 @@ describe('Contract tenant linking on PostgreSQL', () => {
     expect(page.data.map((item) => item.id)).toContain(contract.id);
   });
 
-  it('BLD-08: allows deleting a draft-only building but activation then fails without changing data or outbox', async () => {
+  it('BLD-08: cascades soft deletion to drafts, removes them from both lists and rejects activation', async () => {
+    const tenantId = generateUuid();
+    await uow.run((ctx) =>
+      projection.upsert(tenantId, TenantPhone.create('0908800002'), ctx),
+    );
     const contract = await draft('0908800002');
     const room = (await rooms.findById(contract.roomId))!;
+    const sameRoomDraft = await cloneContract(contract);
+    const expired = await cloneContract(contract, ContractStatus.EXPIRED);
+    const otherRoomId = generateUuid();
+    await db.postgres.query(
+      `INSERT INTO rooms (id, landlord_id, building_id, name, rent_price, deposit_amount, is_deleted)
+       VALUES ($1, $2, $3, '102', 100, 0, true)`,
+      [otherRoomId, contract.landlordId, room.buildingId],
+    );
+    const deletedRoomDraft = await cloneContract(
+      contract,
+      ContractStatus.DRAFT,
+      otherRoomId,
+    );
+    const unrelated = await draft('0908800010');
+    const read = new TypeOrmContractReadRepository(
+      db.source.getRepository(ContractTypeormEntity),
+    );
+    const beforeList = await read.findPageByLandlord(contract.landlordId, {
+      pageNo: 1,
+      pageSize: 20,
+    });
+    expect(beforeList.data.map((item) => item.id)).toEqual(
+      expect.arrayContaining([
+        contract.id,
+        sameRoomDraft,
+        deletedRoomDraft,
+        expired,
+      ]),
+    );
     await deleteBuilding(contract);
     expect(
       (
@@ -231,11 +289,99 @@ describe('Contract tenant linking on PostgreSQL', () => {
       statusCode: 404,
       code: 'RESOURCE_NOT_FOUND',
     });
-    expect((await contracts.findById(contract.id))!.status).toBe(
+    for (const id of [contract.id, sameRoomDraft, deletedRoomDraft]) {
+      expect(await contracts.findById(id)).toBeNull();
+      expect(
+        (
+          await db.source
+            .getRepository(ContractTypeormEntity)
+            .findOneByOrFail({ id })
+        ).isDeleted,
+      ).toBe(true);
+    }
+    expect((await contracts.findById(expired))!.status).toBe(
+      ContractStatus.EXPIRED,
+    );
+    expect((await contracts.findById(unrelated.id))!.status).toBe(
       ContractStatus.DRAFT,
     );
+    const landlordPage = await read.findPageByLandlord(contract.landlordId, {
+      pageNo: 1,
+      pageSize: 20,
+    });
+    expect(landlordPage.data.map((item) => item.id)).toEqual([expired]);
+    expect(landlordPage.pagination.totalItems).toBe(1);
+    const tenantPage = await read.findPageByTenant(tenantId, {
+      pageNo: 1,
+      pageSize: 20,
+      filter: { status: ContractStatus.DRAFT },
+    });
+    expect(tenantPage.data).toEqual([]);
+    expect(tenantPage.pagination.totalItems).toBe(0);
     expect((await rooms.findById(contract.roomId))!.status).toBe('available');
     expect(await members.findActiveByContract(contract.id)).toEqual([]);
+    expect(await db.source.getRepository(OutboxTypeormEntity).count()).toBe(
+      before,
+    );
+  });
+
+  it('rolls back building and draft deletion if appending the deletion event fails', async () => {
+    const contract = await draft('0908800011');
+    const extraId = await cloneContract(contract);
+    const room = (await rooms.findById(contract.roomId))!;
+    const before = await db.source.getRepository(OutboxTypeormEntity).count();
+    const append = jest
+      .spyOn(outbox, 'append')
+      .mockRejectedValueOnce(new Error('outbox failed'));
+    try {
+      await expect(deleteBuilding(contract)).rejects.toThrow('outbox failed');
+    } finally {
+      append.mockRestore();
+    }
+    expect(
+      (
+        await db.source
+          .getRepository(BuildingTypeormEntity)
+          .findOneByOrFail({ id: room.buildingId })
+      ).isDeleted,
+    ).toBe(false);
+    expect(await contracts.findById(contract.id)).not.toBeNull();
+    expect(await contracts.findById(extraId)).not.toBeNull();
+    expect(await db.source.getRepository(OutboxTypeormEntity).count()).toBe(
+      before,
+    );
+  });
+
+  it('rejects creating another draft in rooms of a deleted building', async () => {
+    const contract = await draft('0908800012');
+    await deleteBuilding(contract);
+    const before = await db.source.getRepository(OutboxTypeormEntity).count();
+    const create = new ContractCreateCommandHandler(
+      contracts,
+      rooms,
+      uow,
+      outbox,
+      projection,
+      new TypeOrmBuildingRepository(
+        db.source.getRepository(BuildingTypeormEntity),
+      ),
+    );
+    await expect(
+      create.execute(
+        new ContractCreateCommand(
+          contract.landlordId,
+          contract.roomId,
+          null,
+          'Tenant',
+          '0908800013',
+          0,
+          100,
+          '2026-01-01',
+          '2026-12-31',
+          0,
+        ),
+      ),
+    ).rejects.toMatchObject({ statusCode: 404, code: 'RESOURCE_NOT_FOUND' });
     expect(await db.source.getRepository(OutboxTypeormEntity).count()).toBe(
       before,
     );
@@ -559,6 +705,9 @@ describe('Contract tenant linking on PostgreSQL', () => {
       uow,
       outbox,
       projection,
+      new TypeOrmBuildingRepository(
+        db.source.getRepository(BuildingTypeormEntity),
+      ),
     );
     const createSameRoom = () =>
       create.execute(

@@ -87,6 +87,7 @@ function setup(
     save: jest.fn(async () => undefined),
   };
   const rooms = {
+    findById: jest.fn(async () => room),
     findByIdForUpdate: jest.fn(async () => room),
     save: jest.fn(async () => undefined),
   };
@@ -230,6 +231,9 @@ describe('ContractActivateCommandHandler', () => {
         s.contract.id,
         s.context,
       );
+      expect(
+        s.buildings.findByIdForUpdate.mock.invocationCallOrder[0],
+      ).toBeLessThan(s.contracts.findByIdForUpdate.mock.invocationCallOrder[0]);
       expect(s.rooms.findByIdForUpdate).toHaveBeenCalledWith(
         s.contract.roomId,
         s.context,

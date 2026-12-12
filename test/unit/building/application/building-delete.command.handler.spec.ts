@@ -25,17 +25,20 @@ function setup() {
     save: jest.fn(async () => undefined),
   };
   const checker = { hasActiveContract: jest.fn(async () => false) };
+  const drafts = { softDeleteDrafts: jest.fn(async () => undefined) };
   const handler = new BuildingDeleteCommandHandler(
     buildings as unknown as BuildingRepository,
     deps.unitOfWork,
     deps.outbox as unknown as OutboxRepository,
     checker,
+    drafts,
   );
   return {
     ...deps,
     building,
     buildings,
     checker,
+    drafts,
     handler,
     command: new BuildingDeleteCommand(building.landlordId, building.id),
   };
@@ -52,6 +55,7 @@ describe('BuildingDeleteCommandHandler', () => {
     expect(s.building.isDeleted).toBe(false);
     expect(s.buildings.save).not.toHaveBeenCalled();
     expect(s.outbox.append).not.toHaveBeenCalled();
+    expect(s.drafts.softDeleteDrafts).not.toHaveBeenCalled();
     expect(s.checker.hasActiveContract).toHaveBeenCalledWith(
       s.building.id,
       s.context,
@@ -65,11 +69,26 @@ describe('BuildingDeleteCommandHandler', () => {
     const s = setup();
     await s.handler.execute(s.command);
     expect(s.building.isDeleted).toBe(true);
+    expect(s.drafts.softDeleteDrafts).toHaveBeenCalledWith(
+      s.building.id,
+      s.context,
+    );
     expect(s.buildings.save).toHaveBeenCalledWith(s.building, s.context);
     expect(s.outbox.append).toHaveBeenCalledWith(
       [expect.objectContaining({ eventType: 'building.deleted' })],
       s.context,
     );
+  });
+
+  it('aborts deletion when cascading draft deletion fails', async () => {
+    const s = setup();
+    s.drafts.softDeleteDrafts.mockRejectedValue(new Error('cascade failed'));
+    await expect(s.handler.execute(s.command)).rejects.toThrow(
+      'cascade failed',
+    );
+    expect(s.building.isDeleted).toBe(false);
+    expect(s.buildings.save).not.toHaveBeenCalled();
+    expect(s.outbox.append).not.toHaveBeenCalled();
   });
 
   it.each(['missing', 'forbidden'])(
@@ -86,6 +105,7 @@ describe('BuildingDeleteCommandHandler', () => {
         statusCode: failure === 'missing' ? 404 : 403,
       });
       expect(s.checker.hasActiveContract).not.toHaveBeenCalled();
+      expect(s.drafts.softDeleteDrafts).not.toHaveBeenCalled();
       expect(s.buildings.save).not.toHaveBeenCalled();
       expect(s.outbox.append).not.toHaveBeenCalled();
     },
