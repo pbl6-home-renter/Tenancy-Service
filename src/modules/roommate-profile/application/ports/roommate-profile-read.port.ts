@@ -1,7 +1,6 @@
 import { RoommateProfileRecord } from '../../domain/roommate-profile.types';
-import { OffsetPageQuery } from 'shared/application/pagination/offset-page-query';
-import { PaginatedResult } from 'shared/application/pagination/paginated-result';
 import { TransactionContext } from 'shared/domain/repositories/transaction-context';
+import { RoommateCandidate } from './roommate-candidate';
 
 export interface RoommateProfileReadPort {
   findDiscoverable(id: string): Promise<RoommateProfileRecord | null>;
@@ -9,13 +8,10 @@ export interface RoommateProfileReadPort {
     id: string,
     context: TransactionContext,
   ): Promise<RoommateProfileRecord | null>;
-  findCandidateTenantIds(
+  /** Evaluates the discoverability rule once for the whole search. */
+  findCandidates(
     viewerId: string,
     preferredArea?: string,
-  ): Promise<string[]>;
-  findPage(
-    viewerId: string,
-    activeTenantIds: string[],
-    options: OffsetPageQuery<{ preferredArea?: string }>,
-  ): Promise<PaginatedResult<RoommateProfileRecord>>;
+  ): Promise<RoommateCandidate[]>;
+  findByIds(ids: string[]): Promise<RoommateProfileRecord[]>;
 }

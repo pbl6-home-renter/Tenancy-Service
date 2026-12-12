@@ -42,14 +42,21 @@ export class IdentityTenantDirectoryAdapter implements TenantDirectoryPort {
   ): Promise<Map<string, TenantSummary>> {
     const found = new Map<string, TenantSummary>();
     const unique = [...new Set(ids.map((id) => id.toLowerCase()))];
+    const batches: string[][] = [];
     for (let i = 0; i < unique.length; i += 100) {
-      const users = await this.client.get<IdentityUser[]>(
-        PeerService.IDENTITY,
-        '/internal/users',
-        {
-          query: { ids: unique.slice(i, i + 100).join(',') },
-        },
-      );
+      batches.push(unique.slice(i, i + 100));
+    }
+    // Batches are independent reads; fetch them concurrently.
+    const results = await Promise.all(
+      batches.map((batch) =>
+        this.client.get<IdentityUser[]>(
+          PeerService.IDENTITY,
+          '/internal/users',
+          { query: { ids: batch.join(',') } },
+        ),
+      ),
+    );
+    for (const users of results) {
       for (const user of users) {
         if (
           !user.isDeleted &&
