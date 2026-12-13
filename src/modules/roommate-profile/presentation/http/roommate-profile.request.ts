@@ -53,7 +53,7 @@ export class RoommateProfileSaveRequest implements RoommateProfileSaveInput {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  @MaxLength(1000)
+  @MaxLength(1000, { message: 'ROOMMATE_BIO_TOO_LONG' })
   bio?: string | null;
 
   @ApiPropertyOptional({ enum: ['male', 'female', 'other'] })
@@ -63,14 +63,14 @@ export class RoommateProfileSaveRequest implements RoommateProfileSaveInput {
   @ApiPropertyOptional()
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(1900)
-  @Max(2100)
+  @IsInt({ message: 'ROOMMATE_BIRTH_YEAR_INVALID' })
+  @Min(1900, { message: 'ROOMMATE_BIRTH_YEAR_INVALID' })
+  @Max(2100, { message: 'ROOMMATE_BIRTH_YEAR_INVALID' })
   birthYear?: number | null;
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
-  @MaxLength(100)
+  @MaxLength(100, { message: 'ROOMMATE_OCCUPATION_TOO_LONG' })
   occupation?: string | null;
   @ApiPropertyOptional()
   @IsOptional()
@@ -90,21 +90,23 @@ export class RoommateProfileSaveRequest implements RoommateProfileSaveInput {
   @ApiPropertyOptional()
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(999_999_999_999_999)
+  @IsInt({ message: 'ROOMMATE_BUDGET_INVALID' })
+  @Min(0, { message: 'ROOMMATE_BUDGET_INVALID' })
+  @Max(999_999_999_999_999, { message: 'ROOMMATE_BUDGET_INVALID' })
   budgetMin?: number | null;
   @ApiPropertyOptional()
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @Max(999_999_999_999_999)
+  @IsInt({ message: 'ROOMMATE_BUDGET_INVALID' })
+  @Min(0, { message: 'ROOMMATE_BUDGET_INVALID' })
+  @Max(999_999_999_999_999, { message: 'ROOMMATE_BUDGET_INVALID' })
   budgetMax?: number | null;
   @ApiPropertyOptional({ format: 'date' })
   @IsOptional()
   @IsString()
-  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: 'ROOMMATE_MOVE_IN_DATE_INVALID',
+  })
   moveInOn?: string | null;
   @ApiPropertyOptional({ type: LifestyleRequest })
   @IsOptional()

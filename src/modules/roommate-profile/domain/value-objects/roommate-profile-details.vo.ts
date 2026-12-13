@@ -1,4 +1,8 @@
 import { ValidationException } from 'shared/domain/exceptions/validation.exception';
+import { RoommateBioRequiredException } from '../exceptions/roommate-bio-required.exception';
+import { RoommateBudgetInvalidException } from '../exceptions/roommate-budget-invalid.exception';
+import { RoommateBudgetRangeInvalidException } from '../exceptions/roommate-budget-range-invalid.exception';
+import { RoommateMoveInDateInvalidException } from '../exceptions/roommate-move-in-date-invalid.exception';
 import { RoommateLifestyle } from '../roommate-profile.types';
 
 export interface RoommateProfileDetailsInput {
@@ -28,14 +32,7 @@ export class RoommateProfileDetails {
     }
     const bio = input.bio?.trim() || null;
     if (input.isVisible && !bio) {
-      throw new ValidationException('Visible profiles require a nonempty bio');
-    }
-    if (
-      input.budgetMin != null &&
-      input.budgetMax != null &&
-      input.budgetMin > input.budgetMax
-    ) {
-      throw new ValidationException('budgetMin cannot exceed budgetMax');
+      throw new RoommateBioRequiredException();
     }
     for (const budget of [input.budgetMin, input.budgetMax]) {
       if (
@@ -44,8 +41,15 @@ export class RoommateProfileDetails {
           budget < 0 ||
           budget > RoommateProfileDetails.MAX_BUDGET)
       ) {
-        throw new ValidationException('Budget must be a nonnegative integer');
+        throw new RoommateBudgetInvalidException();
       }
+    }
+    if (
+      input.budgetMin != null &&
+      input.budgetMax != null &&
+      input.budgetMin > input.budgetMax
+    ) {
+      throw new RoommateBudgetRangeInvalidException();
     }
     if (input.moveInOn) {
       const date = new Date(`${input.moveInOn}T00:00:00.000Z`);
@@ -53,7 +57,7 @@ export class RoommateProfileDetails {
         Number.isNaN(date.getTime()) ||
         date.toISOString().slice(0, 10) !== input.moveInOn
       ) {
-        throw new ValidationException('moveInOn must be a calendar date');
+        throw new RoommateMoveInDateInvalidException();
       }
     }
     return new RoommateProfileDetails({
