@@ -12,6 +12,7 @@ import { InvoiceNotIssuedException } from '../exceptions/invoice-not-issued.exce
 import { InvoiceAlreadyIssuedException } from '../exceptions/invoice-already-issued.exception';
 import { InvoiceAlreadyVoidedException } from '../exceptions/invoice-already-voided.exception';
 import { InvoiceNotPendingException } from '../exceptions/invoice-not-pending.exception';
+import { InvoiceTotalZeroException } from '../exceptions/invoice-total-zero.exception';
 import { InvoiceEvent } from '../events/invoice.event';
 import { InvoiceCode } from '../value-objects/invoice-code.vo';
 import { InvoiceBreakdown } from '../value-objects/invoice-breakdown.vo';
@@ -246,6 +247,7 @@ export class InvoiceEntity extends AggregateRoot {
   issue(now = new Date(), tenantIds: readonly Uuid[] = []): void {
     if (this._status !== InvoiceStatus.PENDING)
       throw new InvoiceNotPendingException();
+    if (this._totalAmount === '0') throw new InvoiceTotalZeroException();
     if (
       !Number.isFinite(now.getTime()) ||
       tenantIds.some((id) => !isValidUuid(id))

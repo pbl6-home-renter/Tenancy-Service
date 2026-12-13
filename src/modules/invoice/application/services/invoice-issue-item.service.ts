@@ -48,6 +48,8 @@ export class InvoiceIssueItemService {
       if (!invoice) return { invoiceId, code: 'INVOICE_NOT_FOUND' };
       if (invoice.status !== InvoiceStatus.PENDING)
         return { invoiceId, code: 'INVOICE_NOT_PENDING' };
+      if (invoice.totalAmount === '0')
+        return { invoiceId, code: 'INVOICE_TOTAL_ZERO' };
       const issuedAt = new Date();
       const activeMembers = await this.members.findActiveByContractAt(
         invoice.contractId,

@@ -1,5 +1,6 @@
 import { InvoiceEntity } from 'modules/invoice/domain/entities/invoice.entity';
 import { InvoiceAlreadyIssuedException } from 'modules/invoice/domain/exceptions/invoice-already-issued.exception';
+import { InvoiceTotalZeroException } from 'modules/invoice/domain/exceptions/invoice-total-zero.exception';
 import { InvoiceStatus } from 'modules/invoice/domain/enums/invoice-status.enum';
 import { InvoiceCode } from 'modules/invoice/domain/value-objects/invoice-code.vo';
 import { InvoiceMoney } from 'modules/invoice/domain/value-objects/invoice-money.vo';
@@ -43,6 +44,38 @@ describe('InvoiceCode', () => {
 });
 
 describe('InvoiceEntity', () => {
+  it('generates zero total pending invoices but rejects issue without changing state or events', () => {
+    const invoice = InvoiceEntity.create({
+      contractId: generateUuid(),
+      period: '2026-11',
+      calculation: {
+        rentUnitPrice: '0',
+        rentProrateRatio: '1',
+        rentAmount: '0',
+        breakdown: [],
+      },
+    });
+    expect(invoice.totalAmount).toBe('0');
+    expect(invoice.status).toBe(InvoiceStatus.PENDING);
+    invoice.pullDomainEvents();
+    const updatedAt = invoice.updatedAt.getTime();
+
+    expect(() => invoice.issue()).toThrow(InvoiceTotalZeroException);
+    expect(new InvoiceTotalZeroException()).toMatchObject({
+      statusCode: 422,
+      code: 'INVOICE_TOTAL_ZERO',
+    });
+    expect(invoice.status).toBe(InvoiceStatus.PENDING);
+    expect(invoice.issuedAt).toBeNull();
+    expect(invoice.issuedTenantIds).toBeNull();
+    expect(invoice.updatedAt.getTime()).toBe(updatedAt);
+    expect(invoice.pullDomainEvents()).toEqual([]);
+
+    invoice.updateExtras([{ name: 'Service fee', amount: '1' }], null);
+    invoice.issue();
+    expect(invoice.status).toBe(InvoiceStatus.ISSUED);
+  });
+
   it('keeps totals consistent when updating fees and issues once', () => {
     const invoice = InvoiceEntity.create({
       contractId: generateUuid(),

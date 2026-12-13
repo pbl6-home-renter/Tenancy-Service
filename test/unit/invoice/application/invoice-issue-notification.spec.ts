@@ -2,6 +2,12 @@ import { InvoiceNotificationCodeConstant } from 'modules/invoice/domain/constant
 import { ContractMember } from 'modules/contract/domain/entities/contract-member.entity';
 import { ContractMemberRepository } from 'modules/contract/domain/repositories/contract-member.repository';
 import { InvoiceIssueItemService } from 'modules/invoice/application/services/invoice-issue-item.service';
+import { InvoiceIssueCommandHandler } from 'modules/invoice/application/commands/invoice-issue/invoice-issue.command.handler';
+import { InvoiceIssueCommand } from 'modules/invoice/application/commands/invoice-issue/invoice-issue.command';
+import {
+  InvoiceIdempotencyRepository,
+  InvoiceIdempotencyRecord,
+} from 'modules/invoice/application/ports/invoice-idempotency.repository';
 import { ContractRepository } from 'modules/contract/domain/repositories/contract.repository';
 import { InvoicePersistenceService } from 'modules/invoice/application/services/invoice-persistence.service';
 import { InvoiceEntity } from 'modules/invoice/domain/entities/invoice.entity';
@@ -15,7 +21,7 @@ import { generateUuid, Uuid } from 'shared/domain/value-objects/uuid.vo';
 
 const issuedAt = new Date('2026-11-15T10:00:00.000Z');
 
-function pendingInvoice(): InvoiceEntity {
+function pendingInvoice(rentAmount = '100'): InvoiceEntity {
   return InvoiceEntity.reconstitute({
     id: generateUuid(),
     contractId: generateUuid(),
@@ -23,10 +29,10 @@ function pendingInvoice(): InvoiceEntity {
     period: '2026-11',
     rentUnitPrice: null,
     rentProrateRatio: null,
-    rentAmount: '100',
+    rentAmount,
     breakdown: [],
     otherFees: [],
-    totalAmount: '100',
+    totalAmount: rentAmount,
     status: InvoiceStatus.PENDING,
     paidAt: null,
     paidBy: null,
@@ -53,9 +59,12 @@ function member(
   } as ContractMember;
 }
 
-function setup(membersAtIssue: ContractMember[]) {
-  const invoice = pendingInvoice();
-  const landlordId = generateUuid();
+function setup(
+  membersAtIssue: ContractMember[],
+  rentAmount = '100',
+  landlordId = generateUuid(),
+) {
+  const invoice = pendingInvoice(rentAmount);
   const context: TransactionContext = { kind: 'transaction' };
   const invoices = {
     findById: jest.fn(async () => invoice),
@@ -99,6 +108,79 @@ function setup(membersAtIssue: ContractMember[]) {
 describe('InvoiceIssueItemService notification', () => {
   beforeEach(() => jest.useFakeTimers().setSystemTime(issuedAt));
   afterEach(() => jest.useRealTimers());
+
+  it('INV-08: rejects zero total before reading recipients, persisting or notifying', async () => {
+    const state = setup([member(generateUuid(), '2026-11-01')], '0');
+    await expect(
+      state.service.issue(state.invoice.id, state.landlordId),
+    ).resolves.toEqual({
+      invoiceId: state.invoice.id,
+      code: 'INVOICE_TOTAL_ZERO',
+    });
+    expect(state.invoice.status).toBe(InvoiceStatus.PENDING);
+    expect(state.invoice.totalAmount).toBe('0');
+    expect(state.invoice.issuedAt).toBeNull();
+    expect(state.invoice.issuedTenantIds).toBeNull();
+    expect(state.members.findActiveByContractAt).not.toHaveBeenCalled();
+    expect(state.invoices.save).not.toHaveBeenCalled();
+    expect(state.outbox.append).not.toHaveBeenCalled();
+  });
+
+  it('INV-09: issues two positive invoices, keeps zero pending and replays the mixed result', async () => {
+    const landlordId = generateUuid();
+    const states = ['0', '1850000', '1'].map((amount) =>
+      setup([], amount, landlordId),
+    );
+    const context: TransactionContext = { kind: 'transaction' };
+    const unitOfWork = {
+      run: async <T>(work: (ctx: TransactionContext) => Promise<T>) =>
+        work(context),
+    } as IUnitOfWork;
+    let saved: InvoiceIdempotencyRecord | null = null;
+    const keys: InvoiceIdempotencyRepository = {
+      lock: jest.fn(async () => undefined),
+      find: jest.fn(async () => saved),
+      save: jest.fn(
+        async (_userId, _operation, _key, requestHash, responseBody) => {
+          saved = { requestHash, responseBody };
+        },
+      ),
+    };
+    const items = {
+      issue: jest.fn(async (id: Uuid, owner: Uuid) => {
+        const state = states.find((state) => state.invoice.id === id)!;
+        return state.service.issue(id, owner);
+      }),
+    } as unknown as InvoiceIssueItemService;
+    const handler = new InvoiceIssueCommandHandler(keys, unitOfWork, items);
+    const command = new InvoiceIssueCommand(
+      landlordId,
+      generateUuid(),
+      states.map((state) => state.invoice.id),
+    );
+    const result = await handler.execute(command);
+    expect(result.requested).toBe(3);
+    expect(result.failed).toEqual([
+      { invoiceId: states[0].invoice.id, code: 'INVOICE_TOTAL_ZERO' },
+    ]);
+    expect(result.succeeded.map((item) => item.id)).toEqual(
+      states.slice(1).map((state) => state.invoice.id),
+    );
+    expect(states.map((state) => state.invoice.status)).toEqual([
+      'pending',
+      'issued',
+      'issued',
+    ]);
+    expect(states[0].invoices.save).not.toHaveBeenCalled();
+    expect(states[0].outbox.append).not.toHaveBeenCalled();
+    for (const state of states.slice(1)) {
+      expect(state.invoices.save).toHaveBeenCalledTimes(1);
+      expect(state.outbox.append).toHaveBeenCalledTimes(1);
+    }
+    await expect(handler.execute(command)).resolves.toEqual(result);
+    expect(items.issue).toHaveBeenCalledTimes(3);
+    expect(keys.save).toHaveBeenCalledTimes(1);
+  });
 
   it('appends one notification request for distinct linked members present on issue day', async () => {
     const tenantId = generateUuid();
