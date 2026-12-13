@@ -68,6 +68,9 @@ describe('roommate profile search', () => {
     client.get.mockResolvedValue([locked]);
     expect(await adapter.isLocked(id)).toBe(true);
     expect(await adapter.findActive([id])).toEqual(new Map());
+    expect(await adapter.findByIds([id])).toEqual(
+      new Map([[id.toLowerCase(), { id, name: 'Tenant', avatarUrl: null }]]),
+    );
     for (const users of [
       [],
       [{ ...locked, isDeleted: true }],

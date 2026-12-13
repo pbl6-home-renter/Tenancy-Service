@@ -50,6 +50,13 @@ describe('P13-08 matching on PostgreSQL', () => {
           { id, name: 'Tenant', avatarUrl: null },
         ]),
       ),
+    findByIds: async (ids: readonly string[]) =>
+      new Map(
+        ids.map((id) => [
+          id.toLowerCase(),
+          { id, name: 'Tenant', avatarUrl: null },
+        ]),
+      ),
     isLocked: async () => false,
   };
   beforeAll(async () => {
