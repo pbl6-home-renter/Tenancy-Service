@@ -10,4 +10,5 @@ export class BuildingResponseCodeConstant {
   static readonly BUILDING_MY_FETCHED = 'BUILDING_MY_FETCHED';
   static readonly BUILDING_UPDATED = 'BUILDING_UPDATED';
   static readonly BUILDING_DELETED = 'BUILDING_DELETED';
+  static readonly BUILDING_ADDRESS_VALIDATED = 'BUILDING_ADDRESS_VALIDATED';
 }

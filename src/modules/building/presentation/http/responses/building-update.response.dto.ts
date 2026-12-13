@@ -9,6 +9,12 @@ export class BuildingUpdateResponseDto {
   @ApiProperty({ minLength: 1, maxLength: 254 })
   name: string;
 
+  @ApiProperty({ minLength: 1, maxLength: 100 })
+  province: string;
+
+  @ApiProperty({ minLength: 1, maxLength: 100 })
+  ward: string;
+
   @ApiProperty({ minLength: 1, maxLength: 254 })
   address: string;
 
@@ -19,6 +25,8 @@ export class BuildingUpdateResponseDto {
     const dto = new BuildingUpdateResponseDto();
     dto.id = entity.id;
     dto.name = entity.name;
+    dto.province = entity.province;
+    dto.ward = entity.ward;
     dto.address = entity.address;
     dto.status = entity.status;
     return dto;
