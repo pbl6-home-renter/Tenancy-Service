@@ -20,6 +20,7 @@ import { IssueContextModule } from 'modules/issue-context/issue-context.module';
 import { RoommateProfileModule } from 'modules/roommate-profile/roommate-profile.module';
 import { MatchRequestModule } from 'modules/match-request/match-request.module';
 import { DashboardModule } from 'modules/dashboard/dashboard.module';
+import { StatisticsModule } from 'modules/statistics/statistics.module';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { DashboardModule } from 'modules/dashboard/dashboard.module';
     RoommateProfileModule,
     MatchRequestModule,
     DashboardModule,
+    StatisticsModule,
   ],
   providers: [
     {
