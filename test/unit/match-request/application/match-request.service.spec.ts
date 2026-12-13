@@ -27,6 +27,15 @@ describe('match request service', () => {
           ]),
         ),
     ),
+    findByIds: jest.fn(
+      async (ids: string[]) =>
+        new Map(
+          ids.map((id) => [
+            id.toLowerCase(),
+            { id, name: 'Tenant', avatarUrl: null },
+          ]),
+        ),
+    ),
   };
   const unitOfWork = {
     run: jest.fn(
@@ -174,62 +183,58 @@ describe('match request service', () => {
       ],
       pagination,
     });
-    expect(tenants.findActive).toHaveBeenNthCalledWith(1, [requesterId]);
-    expect(tenants.findActive).toHaveBeenNthCalledWith(2, [targetId]);
+    expect(tenants.findActive).toHaveBeenCalledWith([requesterId]);
+    expect(tenants.findByIds).toHaveBeenCalledWith([targetId]);
   });
 
-  it('fails explicitly when a match request participant is no longer active', async () => {
+  it('lists requests with locked or unavailable participants without failing the page', async () => {
     const request = MatchRequestEntity.create(
       requesterId,
       targetId,
       generateUuid(),
     );
-    pages.findPage.mockResolvedValueOnce({
-      data: [request],
-      pagination: {
-        type: 'offset',
-        pageNo: 1,
-        pageSize: 20,
-        totalItems: 1,
-        totalPages: 1,
-        hasNextPage: false,
-        hasPreviousPage: false,
-      },
-    });
-    tenants.findActive
-      .mockResolvedValueOnce(
-        new Map([
-          [
-            requesterId.toLowerCase(),
-            { id: requesterId, name: 'Tenant', avatarUrl: null },
-          ],
-        ]),
-      )
-      .mockResolvedValueOnce(new Map());
+    const pagination = {
+      type: 'offset' as const,
+      pageNo: 1,
+      pageSize: 20,
+      totalItems: 1,
+      totalPages: 1,
+      hasNextPage: false,
+      hasPreviousPage: false,
+    };
+    pages.findPage.mockResolvedValueOnce({ data: [request], pagination });
+    tenants.findByIds.mockResolvedValueOnce(
+      new Map([
+        [
+          targetId.toLowerCase(),
+          { id: targetId, name: 'Locked Tenant', avatarUrl: null },
+        ],
+      ]),
+    );
 
-    await expect(
-      service.list(requesterId, { pageNo: 1, pageSize: 20 }),
-    ).rejects.toMatchObject({
-      code: 'MATCH_REQUEST_PARTICIPANT_UNAVAILABLE',
-    });
-    // The same persisted pending request can be listed again after Identity unlock.
-    pages.findPage.mockResolvedValueOnce({
-      data: [request],
-      pagination: {
-        type: 'offset',
-        pageNo: 1,
-        pageSize: 20,
-        totalItems: 1,
-        totalPages: 1,
-        hasNextPage: false,
-        hasPreviousPage: false,
-      },
-    });
-    const restored = await service.list(requesterId, {
+    const withLocked = await service.list(requesterId, {
       pageNo: 1,
       pageSize: 20,
     });
-    expect(restored.data[0].request).toBe(request);
+    expect(withLocked.data[0]).toEqual({
+      request,
+      requester: { id: requesterId, name: 'Tenant', avatarUrl: null },
+      target: { id: targetId, name: 'Locked Tenant', avatarUrl: null },
+    });
+
+    // Even when Identity has no summary at all, fall back instead of returning 404.
+    pages.findPage.mockResolvedValueOnce({ data: [request], pagination });
+    tenants.findByIds.mockResolvedValueOnce(new Map());
+
+    const withMissing = await service.list(requesterId, {
+      pageNo: 1,
+      pageSize: 20,
+    });
+    expect(withMissing.data[0]).toEqual({
+      request,
+      requester: { id: requesterId, name: 'Tenant', avatarUrl: null },
+      target: { id: targetId, name: 'Unavailable user', avatarUrl: null },
+    });
     expect(request.status).toBe(MatchRequestStatus.PENDING);
     expect(requests.save).not.toHaveBeenCalled();
     expect(outbox.append).not.toHaveBeenCalled();

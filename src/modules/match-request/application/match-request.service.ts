@@ -22,7 +22,6 @@ import { MatchRequestStatus } from '../domain/enums/match-request-status.enum';
 import { MatchRequestIdempotencyKeyReusedException } from '../domain/exceptions/match-request-idempotency-key-reused.exception';
 import { MatchRequestNotFoundException } from '../domain/exceptions/match-request-not-found.exception';
 import { MatchRequestCounterpartUnavailableException } from '../domain/exceptions/match-request-counterpart-unavailable.exception';
-import { MatchRequestParticipantUnavailableException } from '../domain/exceptions/match-request-participant-unavailable.exception';
 import { MatchRequestRepository } from '../domain/repositories/match-request.repository';
 import { MATCH_REQUEST_DI_TOKEN } from '../match-request.di-token';
 import { MatchRequestPageQueryPort } from './ports/match-request-page-query.port';
@@ -145,9 +144,7 @@ export class MatchRequestService {
       [actorId.toLowerCase(), actor],
     ]);
     if (participantIds.length > 0) {
-      for (const [id, tenant] of await this.tenants.findActive(
-        participantIds,
-      )) {
+      for (const [id, tenant] of await this.tenants.findByIds(participantIds)) {
         participants.set(id.toLowerCase(), tenant);
       }
     }
@@ -155,13 +152,22 @@ export class MatchRequestService {
     return {
       ...page,
       data: page.data.map((request) => {
-        const requester = participants.get(request.requesterId.toLowerCase());
-        const target = participants.get(request.targetId.toLowerCase());
-        if (!requester || !target) {
-          throw new MatchRequestParticipantUnavailableException();
-        }
+        const requester =
+          participants.get(request.requesterId.toLowerCase()) ??
+          this.unavailableParticipant(request.requesterId);
+        const target =
+          participants.get(request.targetId.toLowerCase()) ??
+          this.unavailableParticipant(request.targetId);
         return { request, requester, target };
       }),
+    };
+  }
+
+  private unavailableParticipant(id: Uuid): TenantSummary {
+    return {
+      id,
+      name: 'Unavailable user',
+      avatarUrl: null,
     };
   }
 
