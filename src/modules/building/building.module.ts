@@ -12,6 +12,7 @@ import { BuildingUpdateCommandHandler } from './application/commands/building-up
 import { BuildingDeleteCommandHandler } from './application/commands/building-delete/building-delete.command.handler';
 import { BuildingListMineQueryHandler } from './application/queries/building-list-mine/building-list-mine.query.handler';
 import { BuildingGetMineQueryHandler } from './application/queries/building-get-mine/building-get-mine.query.handler';
+import { BuildingValidateAddressQueryHandler } from './application/queries/building-validate-address/building-validate-address.query.handler';
 import { BuildingController } from './presentation/http/controllers/building.controller';
 import { MyBuildingController } from './presentation/http/controllers/my-building.controller';
 import { BUILDING_DI_TOKEN } from './building.di-token';
@@ -46,6 +47,7 @@ const queryHandlers = [
   BuildingGetAdminQueryHandler,
   BuildingListMineQueryHandler,
   BuildingGetMineQueryHandler,
+  BuildingValidateAddressQueryHandler,
 ];
 
 @Module({

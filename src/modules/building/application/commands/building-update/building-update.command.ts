@@ -6,6 +6,8 @@ export class BuildingUpdateCommand implements ICommand {
     public readonly landlordId: Uuid,
     public readonly buildingId: Uuid,
     public readonly name?: string,
+    public readonly province?: string,
+    public readonly ward?: string,
     public readonly address?: string,
   ) {}
 }

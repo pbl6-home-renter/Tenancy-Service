@@ -51,16 +51,22 @@ export class BuildingUpdateCommandHandler implements ICommandHandler<
       }
 
       let coordinates: GeocodedCoordinate | undefined;
-      if (command.address !== undefined) {
+      if (
+        command.address !== undefined ||
+        command.ward !== undefined ||
+        command.province !== undefined
+      ) {
         coordinates = await this.geocoding.geocode({
-          address: command.address,
-          ward: building.ward,
-          province: building.province,
+          address: command.address ?? building.address,
+          ward: command.ward ?? building.ward,
+          province: command.province ?? building.province,
         });
       }
 
       building.update({
         name: command.name,
+        province: command.province,
+        ward: command.ward,
         address: command.address,
         ...coordinates,
       });

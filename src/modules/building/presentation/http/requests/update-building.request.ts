@@ -11,6 +11,18 @@ export class UpdateBuildingRequest {
   @Length(1, 254)
   name?: string;
 
+  @ApiPropertyOptional({ minLength: 1, maxLength: 100 })
+  @ValidateIf((_request, value) => value !== undefined)
+  @IsString()
+  @Length(1, 100)
+  province?: string;
+
+  @ApiPropertyOptional({ minLength: 1, maxLength: 100 })
+  @ValidateIf((_request, value) => value !== undefined)
+  @IsString()
+  @Length(1, 100)
+  ward?: string;
+
   @ApiPropertyOptional({ minLength: 1, maxLength: 254 })
   @ValidateIf((_request, value) => value !== undefined)
   @IsString()
@@ -26,6 +38,8 @@ export class UpdateBuildingRequest {
       landlordId,
       buildingId,
       request.name,
+      request.province,
+      request.ward,
       request.address,
     );
   }

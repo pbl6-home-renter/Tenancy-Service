@@ -35,6 +35,8 @@ import { ResponseCode } from 'shared/presentation/decorators/response-code.decor
 import { PaginatedResponseDto } from 'shared/presentation/pagination/paginated.response.dto';
 import { BuildingSearchPublicQuery } from '../../../application/queries/building-search-public/building-search-public.query';
 import { BuildingGetPublicQuery } from '../../../application/queries/building-get-public/building-get-public.query';
+import { BuildingValidateAddressQuery } from '../../../application/queries/building-validate-address/building-validate-address.query';
+import { GeocodedCoordinate } from '../../../application/ports/geocoding.port';
 import { BuildingApproveCommand } from '../../../application/commands/building-approve/building-approve.command';
 import { BuildingCreateCommand } from '../../../application/commands/building-create/building-create.command';
 import { BuildingDeleteCommand } from '../../../application/commands/building-delete/building-delete.command';
@@ -43,6 +45,8 @@ import { BuildingUpdateCommand } from '../../../application/commands/building-up
 import { BuildingEntity } from '../../../domain/entities/building.entity';
 import { BuildingResponseCodeConstant } from '../constants/building-response-code.constant';
 import { CreateBuildingRequest } from '../requests/create-building.request';
+import { BuildingValidateAddressRequestDto } from '../requests/building-validate-address.request.dto';
+import { BuildingValidateAddressResponseDto } from '../responses/building-validate-address.response.dto';
 import { ReviewBuildingRequest } from '../requests/review-building.request';
 import { UpdateBuildingRequest } from '../requests/update-building.request';
 import { BuildingApproveResponseDto } from '../responses/building-approve.response.dto';
@@ -119,6 +123,37 @@ export class BuildingController {
       BuildingEntity
     >(new BuildingGetPublicQuery(buildingId));
     return PublicBuildingDetailResponseDto.fromDomain(building);
+  }
+
+  @Post('validate-address')
+  @Roles(UserRole.LANDLORD)
+  @HttpCode(HttpStatus.OK)
+  @ResponseCode(BuildingResponseCodeConstant.BUILDING_ADDRESS_VALIDATED)
+  @ApiOperation({
+    operationId: 'postBuildingsValidateAddress',
+    summary: 'Validate and geocode a building address',
+  })
+  @ApiSuccessResponse({
+    status: HttpStatus.OK,
+    code: BuildingResponseCodeConstant.BUILDING_ADDRESS_VALIDATED,
+    dataDto: BuildingValidateAddressResponseDto,
+  })
+  @ApiResponse({
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    description: 'GEOCODING_FAILED or VALIDATION_FAILED',
+  })
+  @ApiResponse({
+    status: HttpStatus.SERVICE_UNAVAILABLE,
+    description: 'GEOCODING_UNAVAILABLE',
+  })
+  async validateAddress(
+    @Body() request: BuildingValidateAddressRequestDto,
+  ): Promise<BuildingValidateAddressResponseDto> {
+    const coordinate = await this.queryBus.execute<
+      BuildingValidateAddressQuery,
+      GeocodedCoordinate
+    >(BuildingValidateAddressRequestDto.toQuery(request));
+    return BuildingValidateAddressResponseDto.fromCoordinate(coordinate);
   }
 
   @Post()
