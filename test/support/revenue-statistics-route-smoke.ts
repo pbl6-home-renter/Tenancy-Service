@@ -31,6 +31,7 @@ async function main() {
   const owner = generateUuid(),
     outsider = generateUuid(),
     building = generateUuid(),
+    room = generateUuid(),
     invoice = generateUuid();
   let peerMode = 'ok',
     paymentCalls = 0;
@@ -94,7 +95,7 @@ async function main() {
                     totalAmount: '2500000',
                     buildingId: building,
                     buildingName: 'B1',
-                    roomId: generateUuid(),
+                    roomId: room,
                     roomName: 'P102',
                   },
                 ],
@@ -112,14 +113,17 @@ async function main() {
   const reflector = new Reflector();
   const verifier = {
     verify: async (token: string) => ({
-      id: token === 'outsider' ? outsider : owner,
+      id:
+        token === 'outsider' || token === 'locked-outsider' ? outsider : owner,
       role:
-        token === 'tenant'
+        token === 'tenant' || token === 'locked-tenant'
           ? UserRole.TENANT
-          : token === 'admin'
+          : token === 'admin' || token === 'locked-admin'
             ? UserRole.ADMIN
             : UserRole.LANDLORD,
-      status: token === 'locked' ? UserStatus.LOCKED : UserStatus.ACTIVE,
+      status: token.startsWith('locked')
+        ? UserStatus.LOCKED
+        : UserStatus.ACTIVE,
     }),
   };
   app.useGlobalGuards(
@@ -142,7 +146,14 @@ async function main() {
     const get = (qs = query, token = 'owner') =>
       fetch(`${base}?${qs}`, { headers: { Authorization: `Bearer ${token}` } });
     assert.equal((await fetch(base)).status, 401);
-    for (const token of ['tenant', 'admin', 'locked', 'outsider'])
+    for (const token of [
+      'tenant',
+      'admin',
+      'locked-tenant',
+      'locked-admin',
+      'outsider',
+      'locked-outsider',
+    ])
       assert.equal((await get(query, token)).status, 403, token);
     assert.equal(paymentCalls, 0);
     for (const qs of [
@@ -165,6 +176,9 @@ async function main() {
     assert.equal(body.code, 'REVENUE_STATISTICS_FETCHED');
     assert.equal(body.data.periods[0].outstandingAmount, '1500000');
     assert.equal(body.data.debts.pagination.totalItems, 1);
+    const locked = await get(query, 'locked');
+    assert.equal(locked.status, 200);
+    assert.deepEqual(await locked.json(), body);
     const other = await get('from=2026-11&to=2026-11', 'outsider');
     assert.equal((await other.json()).data.periods[0].issuedTotal, '0');
     for (const mode of ['incomplete', 'timeout', 'stopped']) {

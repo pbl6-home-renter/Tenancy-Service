@@ -8,7 +8,10 @@ import {
 } from '@nestjs/swagger';
 import { AuthenticatedUser } from 'shared/application/auth/authenticated-user';
 import { UserRole } from 'shared/domain/enums/user-role.enum';
-import { Roles } from 'shared/presentation/decorators/auth/access-control.decorators';
+import {
+  AllowLocked,
+  Roles,
+} from 'shared/presentation/decorators/auth/access-control.decorators';
 import { CurrentUser } from 'shared/presentation/decorators/auth/current-user.decorator';
 import { ApiSuccessResponse } from 'shared/presentation/decorators/api-success-response.decorator';
 import { ResponseCode } from 'shared/presentation/decorators/response-code.decorator';
@@ -26,6 +29,7 @@ export class StatisticsController {
   constructor(private readonly queries: QueryBus) {}
 
   @Get('revenue')
+  @AllowLocked(UserRole.LANDLORD)
   @HttpCode(HttpStatus.OK)
   @ResponseCode(StatisticsResponseCodeConstant.REVENUE_STATISTICS_FETCHED)
   @ApiOperation({
@@ -37,7 +41,7 @@ export class StatisticsController {
     dataDto: RevenueStatisticsResponseDto,
   })
   @ApiResponse({ status: 401, description: 'UNAUTHORIZED' })
-  @ApiResponse({ status: 403, description: 'FORBIDDEN or ACCOUNT_LOCKED' })
+  @ApiResponse({ status: 403, description: 'FORBIDDEN' })
   @ApiResponse({
     status: 422,
     description: 'VALIDATION_FAILED, INVALID_UUID, or UNEXPECTED_FIELD',
