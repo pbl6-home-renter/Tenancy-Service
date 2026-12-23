@@ -58,11 +58,15 @@ export class ContractCheckoutCompleteCommandHandler implements ICommandHandler<
       if (lockHandover && !contract.completeLockHandover(command.completedOn))
         return contract;
       if (!lockHandover) contract.terminate(command.completedOn);
+      const completedPeriod = command.completedOn.toISOString().slice(0, 7);
+      const endPeriod = contract.endDate.slice(0, 7);
+      const settlementPeriod =
+        completedPeriod > endPeriod ? endPeriod : completedPeriod;
       if (
         !lockHandover &&
         !(await this.settlement.isPeriodSettled(
           contract.id,
-          command.completedOn.toISOString().slice(0, 7),
+          settlementPeriod,
           context,
         ))
       ) {
