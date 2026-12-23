@@ -365,4 +365,54 @@ describe('ContractCheckoutCompleteCommandHandler notification (P12-07)', () => {
     expect(s.contracts.save).toHaveBeenCalledWith(s.contract, s.context);
     expect(s.outbox.append).toHaveBeenCalledWith(expect.any(Array), s.context);
   });
+
+  it('checks the final contract period when checkout occurs in a month after endDate', async () => {
+    jest.setSystemTime(new Date('2027-01-05T00:00:00.000Z'));
+    const s = setup();
+    const postEndDate = new Date('2027-01-03');
+
+    await s.handler.execute(
+      new ContractCheckoutCompleteCommand(
+        s.contract.id,
+        s.contract.landlordId,
+        postEndDate,
+      ),
+    );
+
+    expect(s.settlement.isPeriodSettled).toHaveBeenCalledWith(
+      s.contract.id,
+      '2026-12',
+      s.context,
+    );
+    expect(s.contract.status).toBe('terminated');
+    expect(s.room.status).toBe('maintenance');
+    expect(
+      s.activeMembers.every(
+        (member) => member.leftAt?.toISOString().slice(0, 10) === '2027-01-03',
+      ),
+    ).toBe(true);
+  });
+
+  it('rejects post-endDate checkout when the final contract period is not settled', async () => {
+    jest.setSystemTime(new Date('2027-01-05T00:00:00.000Z'));
+    const s = setup();
+    s.settlement.isPeriodSettled.mockResolvedValue(false);
+
+    await expect(
+      s.handler.execute(
+        new ContractCheckoutCompleteCommand(
+          s.contract.id,
+          s.contract.landlordId,
+          new Date('2027-01-03'),
+        ),
+      ),
+    ).rejects.toMatchObject({ code: 'SETTLEMENT_NOT_READY' });
+    expect(s.settlement.isPeriodSettled).toHaveBeenCalledWith(
+      s.contract.id,
+      '2026-12',
+      s.context,
+    );
+    expect(s.contracts.save).not.toHaveBeenCalled();
+    expect(s.outbox.append).not.toHaveBeenCalled();
+  });
 });
