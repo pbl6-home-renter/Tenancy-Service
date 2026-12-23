@@ -1,6 +1,7 @@
 import { Room } from 'modules/room/domain/entities/room.entity';
 import { RoomStatus } from 'modules/room/domain/enums/room-status.enum';
 import { InvalidRoomException } from 'modules/room/domain/exceptions/invalid-room.exception';
+import { InvalidRoomTransitionException } from 'modules/room/domain/exceptions/invalid-room-transition.exception';
 import { DepositAmount } from 'modules/room/domain/value-objects/deposit-amount.vo';
 import { ValidationException } from 'shared/domain/exceptions/validation.exception';
 import { generateUuid } from 'shared/domain/value-objects/uuid.vo';
@@ -54,5 +55,31 @@ describe('Room', () => {
       InvalidRoomException,
     );
     expect(room.photoMediaIds).toEqual([]);
+  });
+
+  it('allows available to maintenance and rejects markMaintenance from occupied or maintenance', () => {
+    const room = Room.create({
+      landlordId: generateUuid(),
+      buildingId: generateUuid(),
+      name: 'Room 102',
+      rentPrice: 3_000_000,
+      depositAmount: 0,
+    });
+    room.pullDomainEvents();
+
+    room.markMaintenance();
+    expect(room.status).toBe(RoomStatus.MAINTENANCE);
+    expect(room.pullDomainEvents().map((event) => event.eventType)).toEqual([
+      'room.status_changed',
+    ]);
+    expect(() => room.markMaintenance()).toThrow(
+      InvalidRoomTransitionException,
+    );
+
+    room.markReady();
+    room.occupyByContract();
+    expect(() => room.markMaintenance()).toThrow(
+      InvalidRoomTransitionException,
+    );
   });
 });

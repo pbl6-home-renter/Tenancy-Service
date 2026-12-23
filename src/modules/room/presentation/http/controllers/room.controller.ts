@@ -36,10 +36,13 @@ import { Room } from '../../../domain/entities/room.entity';
 import { RoomUpdateCommand } from '../../../application/commands/room-update/room-update.command';
 import { RoomDeleteCommand } from '../../../application/commands/room-delete/room-delete.command';
 import { RoomMarkReadyCommand } from '../../../application/commands/room-mark-ready/room-mark-ready.command';
+import { RoomStatusUpdateCommand } from '../../../application/commands/room-status-update/room-status-update.command';
 import { RoomResponseCodeConstant } from '../constants/room-response-code.constant';
 import { GetMyRoomsRequest } from '../requests/get-my-rooms.request';
+import { RoomStatusUpdateRequest } from '../requests/room-status-update.request';
 import { RoomUpdateRequest } from '../requests/room-update.request';
 import { RoomMyListResponseDto } from '../responses/room-my-list.response.dto';
+import { RoomStatusUpdateResponseDto } from '../responses/room-status-update.response.dto';
 import { RoomUpdateResponseDto } from '../responses/room-update.response.dto';
 import { RoomMarkReadyResponseDto } from '../responses/room-mark-ready.response.dto';
 import { Public } from 'shared/presentation/decorators/auth/access-control.decorators';
@@ -216,5 +219,32 @@ export class RoomController {
       new RoomMarkReadyCommand(roomId, user.id),
     );
     return RoomMarkReadyResponseDto.fromDomain(room);
+  }
+
+  @Patch('rooms/:roomId/status')
+  @Roles(UserRole.LANDLORD)
+  @HttpCode(HttpStatus.OK)
+  @ResponseCode(RoomResponseCodeConstant.ROOM_STATUS_UPDATED)
+  @ApiOperation({
+    operationId: 'patchRoomsRoomidStatus',
+    summary: 'Update room status',
+  })
+  @ApiSuccessResponse({
+    code: RoomResponseCodeConstant.ROOM_STATUS_UPDATED,
+    dataDto: RoomStatusUpdateResponseDto,
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'ROOM_HAS_ACTIVE_CONTRACT or INVALID_ROOM_TRANSITION',
+  })
+  async updateStatus(
+    @Param('roomId', ParseUUIDPipe) roomId: Uuid,
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() request: RoomStatusUpdateRequest,
+  ): Promise<RoomStatusUpdateResponseDto> {
+    const room = await this.commandBus.execute<RoomStatusUpdateCommand, Room>(
+      RoomStatusUpdateRequest.toCommand(request, roomId, user.id),
+    );
+    return RoomStatusUpdateResponseDto.fromDomain(room);
   }
 }

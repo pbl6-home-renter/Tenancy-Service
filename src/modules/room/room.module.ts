@@ -12,6 +12,7 @@ import { RoomGetMyRoomsQueryHandler } from './application/queries/room-get-my-ro
 import { RoomUpdateCommandHandler } from './application/commands/room-update/room-update.command.handler';
 import { RoomDeleteCommandHandler } from './application/commands/room-delete/room-delete.command.handler';
 import { RoomMarkReadyCommandHandler } from './application/commands/room-mark-ready/room-mark-ready.command.handler';
+import { RoomStatusUpdateCommandHandler } from './application/commands/room-status-update/room-status-update.command.handler';
 import { BuildingModule } from 'modules/building/building.module';
 import { RoomCreateCommandHandler } from './application/commands/room-create/room-create.command.handler';
 import { TypeOrmRoomReadRepository } from './infrastructure/persistence/room-read.repository';
@@ -34,6 +35,7 @@ const commandHandlers = [
   RoomUpdateCommandHandler,
   RoomDeleteCommandHandler,
   RoomMarkReadyCommandHandler,
+  RoomStatusUpdateCommandHandler,
   FavoriteRoomAddCommandHandler,
   FavoriteRoomRemoveCommandHandler,
 ];
