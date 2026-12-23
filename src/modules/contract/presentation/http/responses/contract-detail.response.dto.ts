@@ -2,6 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Uuid } from 'shared/domain/value-objects/uuid.vo';
 import { ContractEntity } from '../../../domain/entities/contract.entity';
 import { ContractStatus } from '../../../domain/enums/contract-status.enum';
+import { ContractRoomBuildingInfo } from '../../../domain/repositories/contract-read.repository';
 
 export class ContractDetailResponseDto {
   @ApiPropertyOptional({
@@ -17,6 +18,15 @@ export class ContractDetailResponseDto {
 
   @ApiProperty({ type: String, format: 'uuid' })
   roomId: Uuid;
+
+  @ApiProperty()
+  roomName: string;
+
+  @ApiProperty({ type: String, format: 'uuid' })
+  buildingId: Uuid;
+
+  @ApiProperty()
+  buildingName: string;
 
   @ApiProperty({ enum: ContractStatus })
   status: ContractStatus;
@@ -75,12 +85,18 @@ export class ContractDetailResponseDto {
   })
   signedContractMediaUrl: string | null;
 
-  static fromDomain(contract: ContractEntity): ContractDetailResponseDto {
+  static fromDomain(
+    contract: ContractEntity,
+    roomInfo: ContractRoomBuildingInfo,
+  ): ContractDetailResponseDto {
     const response = new ContractDetailResponseDto();
     response.handoverRequired = contract.handoverRequired;
     response.handoverCompletedOn = contract.handoverCompletedOn;
     response.id = contract.id;
     response.roomId = contract.roomId;
+    response.roomName = roomInfo.roomName;
+    response.buildingId = roomInfo.buildingId;
+    response.buildingName = roomInfo.buildingName;
     response.status = contract.status;
     response.templateKey = contract.templateKey;
     response.tenantId = contract.tenantId;

@@ -39,7 +39,10 @@ import { ContractCreateCommand } from '../../../application/commands/contract-cr
 import { ContractUpdateCommand } from '../../../application/commands/contract-update/contract-update.command';
 import { ContractTemplateApplyCommand } from '../../../application/commands/contract-template-apply/contract-template-apply.command';
 import { ContractCheckoutCompleteCommand } from '../../../application/commands/contract-checkout-complete/contract-checkout-complete.command';
+import { ContractDetailResult } from '../../../application/queries/contract-get-by-id/contract-detail.result';
 import { ContractGetByIdQuery } from '../../../application/queries/contract-get-by-id/contract-get-by-id.query';
+import { ContractRoomBuildingQuery } from '../../../application/queries/contract-room-building/contract-room-building.query';
+import { ContractRoomBuildingInfo } from '../../../domain/repositories/contract-read.repository';
 import { ContractListQuery } from '../../../application/queries/contract-list/contract-list.query';
 import { ContractListResult } from '../../../application/queries/contract-list/contract-list.result';
 import { ContractDraftDocumentGenerateQuery } from '../../../application/queries/contract-draft-document-generate/contract-draft-document-generate.query';
@@ -131,16 +134,19 @@ export class ContractController {
     @Param('contractId', ParseUUIDPipe) contractId: Uuid,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<ContractDetailResponseDto> {
-    const contract = await this.queryBus.execute<
+    const detail = await this.queryBus.execute<
       ContractGetByIdQuery,
-      ContractEntity
+      ContractDetailResult
     >(new ContractGetByIdQuery(contractId, user));
-    const response = ContractDetailResponseDto.fromDomain(contract);
+    const response = ContractDetailResponseDto.fromDomain(
+      detail.contract,
+      detail,
+    );
     if (user.role === UserRole.TENANT) {
       response.landlordLocked = await this.queryBus.execute<
         LandlordIsLockedQuery,
         boolean
-      >(new LandlordIsLockedQuery(contract.landlordId));
+      >(new LandlordIsLockedQuery(detail.contract.landlordId));
     }
     return response;
   }
@@ -200,7 +206,11 @@ export class ContractController {
         request.templateKey,
       ),
     );
-    return ContractDetailResponseDto.fromDomain(contract);
+    const roomInfo = await this.queryBus.execute<
+      ContractRoomBuildingQuery,
+      ContractRoomBuildingInfo
+    >(new ContractRoomBuildingQuery(contract.roomId));
+    return ContractDetailResponseDto.fromDomain(contract, roomInfo);
   }
 
   @Patch(':contractId')

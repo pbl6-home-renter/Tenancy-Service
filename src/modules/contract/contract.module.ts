@@ -25,6 +25,7 @@ import { ContractCreateCommandHandler } from './application/commands/contract-cr
 import { ContractUpdateCommandHandler } from './application/commands/contract-update/contract-update.command.handler';
 import { ContractTemplateApplyCommandHandler } from './application/commands/contract-template-apply/contract-template-apply.command.handler';
 import { ContractGetByIdQueryHandler } from './application/queries/contract-get-by-id/contract-get-by-id.query.handler';
+import { ContractRoomBuildingQueryHandler } from './application/queries/contract-room-building/contract-room-building.query.handler';
 import { ContractListQueryHandler } from './application/queries/contract-list/contract-list.query.handler';
 import { ContractController } from './presentation/http/controllers/contract.controller';
 import { ContractTemplateTypeormEntity } from './infrastructure/persistence/contract-template.entity';
@@ -71,6 +72,7 @@ const queryHandlers = [
   ContractMemberListQueryHandler,
   UserAvatarLookupQueryHandler,
   ContractGetByIdQueryHandler,
+  ContractRoomBuildingQueryHandler,
   ContractListQueryHandler,
   ContractTemplateListQueryHandler,
   ContractTemplateGetQueryHandler,

@@ -25,6 +25,12 @@ async function main() {
   };
   let landlordLocked = true;
   const contract = createContract(user.id);
+  const buildingId = generateUuid();
+  const roomInfo = {
+    roomName: 'P.101',
+    buildingId,
+    buildingName: 'Tòa nhà A',
+  };
   let lockReads = 0;
   let verified = false,
     commands = 0;
@@ -50,7 +56,8 @@ async function main() {
         provide: QueryBus,
         useValue: {
           execute: async (query: unknown) => {
-            if (query instanceof ContractGetByIdQuery) return contract;
+            if (query instanceof ContractGetByIdQuery)
+              return { contract, ...roomInfo };
             if (query instanceof LandlordIsLockedQuery) {
               assert.equal(query.landlordId, contract.landlordId);
               lockReads++;
@@ -100,10 +107,11 @@ async function main() {
       headers,
     });
     assert.equal(ownerDetail.status, 200);
-    assert.equal(
-      Object.hasOwn(await ownerDetail.json(), 'landlordLocked'),
-      false,
-    );
+    const ownerBody = await ownerDetail.json();
+    assert.equal(Object.hasOwn(ownerBody, 'landlordLocked'), false);
+    assert.equal(ownerBody.roomName, roomInfo.roomName);
+    assert.equal(ownerBody.buildingId, roomInfo.buildingId);
+    assert.equal(ownerBody.buildingName, roomInfo.buildingName);
     assert.equal(lockReads, 0);
     user.role = UserRole.TENANT;
     user.status = UserStatus.LOCKED;

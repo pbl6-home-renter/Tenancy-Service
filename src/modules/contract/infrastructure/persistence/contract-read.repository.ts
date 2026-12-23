@@ -12,6 +12,7 @@ import {
   ContractListResult,
   ContractMyListResult,
   ContractReadRepository,
+  ContractRoomBuildingInfo,
 } from '../../domain/repositories/contract-read.repository';
 import { ContractListFilter } from '../../domain/repositories/contract.repository';
 import { applyContractTenantAccess } from './contract-tenant-access.query';
@@ -40,6 +41,24 @@ export class TypeOrmContractReadRepository implements ContractReadRepository {
     private readonly repository: Repository<ContractTypeormEntity>,
   ) {}
 
+  async findRoomBuildingByRoomId(
+    roomId: Uuid,
+  ): Promise<ContractRoomBuildingInfo | null> {
+    const row = await this.repository.manager
+      .createQueryBuilder(RoomTypeormEntity, 'room')
+      .innerJoin(
+        BuildingTypeormEntity,
+        'building',
+        'building.id = room.buildingId',
+      )
+      .select('room.name', 'roomName')
+      .addSelect('room.buildingId', 'buildingId')
+      .addSelect('building.name', 'buildingName')
+      .where('room.id = :roomId', { roomId })
+      .getRawOne<ContractRoomBuildingInfo>();
+    return row ?? null;
+  }
+
   async findPageByTenant(
     tenantId: Uuid,
     options: OffsetPageQuery<ContractListFilter>,
@@ -55,6 +74,7 @@ export class TypeOrmContractReadRepository implements ContractReadRepository {
       .select('contract.id', 'id')
       .addSelect('contract.roomId', 'roomId')
       .addSelect('room.name', 'roomName')
+      .addSelect('room.buildingId', 'buildingId')
       .addSelect('building.name', 'buildingName')
       .addSelect(landlordLockedSql('contract'), 'landlordLocked')
       .addSelect('contract.status', 'status')
@@ -116,9 +136,16 @@ export class TypeOrmContractReadRepository implements ContractReadRepository {
     const query = this.repository
       .createQueryBuilder('contract')
       .innerJoin(RoomTypeormEntity, 'room', 'room.id = contract.roomId')
+      .innerJoin(
+        BuildingTypeormEntity,
+        'building',
+        'building.id = room.buildingId',
+      )
       .select('contract.id', 'id')
       .addSelect('contract.roomId', 'roomId')
       .addSelect('room.name', 'roomName')
+      .addSelect('room.buildingId', 'buildingId')
+      .addSelect('building.name', 'buildingName')
       .addSelect('contract.tenantName', 'tenantName')
       .addSelect('contract.tenantPhone', 'tenantPhone')
       .addSelect('contract.status', 'status')
