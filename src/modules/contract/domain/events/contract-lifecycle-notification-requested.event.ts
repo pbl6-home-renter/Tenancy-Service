@@ -13,6 +13,11 @@ type LifecycleNotification = {
   buildingName: string | null;
 } & (
   | { messageKey: 'contract.activated'; startDate: string }
+  | {
+      messageKey: 'contract.extended';
+      previousEndDate: string;
+      endDate: string;
+    }
   | { messageKey: 'contract.checked_out'; endDate: string }
 );
 
@@ -33,6 +38,10 @@ export class ContractLifecycleNotificationRequestedEvent implements DomainEvent 
       'contract.activated': [
         ContractNotificationCodeConstant.CONTRACT_ACTIVATED_TITLE,
         ContractNotificationCodeConstant.CONTRACT_ACTIVATED_BODY,
+      ],
+      'contract.extended': [
+        ContractNotificationCodeConstant.CONTRACT_EXTENDED_TITLE,
+        ContractNotificationCodeConstant.CONTRACT_EXTENDED_BODY,
       ],
       'contract.checked_out': [
         ContractNotificationCodeConstant.CONTRACT_CHECKED_OUT_TITLE,

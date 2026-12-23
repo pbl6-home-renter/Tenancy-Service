@@ -35,6 +35,7 @@ import { CurrentUser } from 'shared/presentation/decorators/auth/current-user.de
 import { ResponseCode } from 'shared/presentation/decorators/response-code.decorator';
 import { PaginatedResponseDto } from 'shared/presentation/pagination/paginated.response.dto';
 import { ContractActivateCommand } from '../../../application/commands/contract-activate/contract-activate.command';
+import { ContractExtendCommand } from '../../../application/commands/contract-extend/contract-extend.command';
 import { ContractCreateCommand } from '../../../application/commands/contract-create/contract-create.command';
 import { ContractUpdateCommand } from '../../../application/commands/contract-update/contract-update.command';
 import { ContractTemplateApplyCommand } from '../../../application/commands/contract-template-apply/contract-template-apply.command';
@@ -50,12 +51,14 @@ import { DraftDocument } from '../../../application/queries/contract-draft-docum
 import { ContractEntity } from '../../../domain/entities/contract.entity';
 import { ContractResponseCodeConstant } from '../constants/contract-response-code.constant';
 import { ActivateContractRequest } from '../requests/activate-contract.request';
+import { ExtendContractRequest } from '../requests/extend-contract.request';
 import { CreateContractRequest } from '../requests/create-contract.request';
 import { ListContractsQueryRequestDto } from '../requests/list-contracts.query.request.dto';
 import { UpdateContractRequest } from '../requests/update-contract.request';
 import { ApplyContractTemplateRequest } from '../requests/apply-contract-template.request';
 import { CompleteContractCheckoutRequest } from '../requests/complete-contract-checkout.request';
 import { ContractActivateResponseDto } from '../responses/contract-activate.response.dto';
+import { ContractExtendResponseDto } from '../responses/contract-extend.response.dto';
 import { ContractCreateResponseDto } from '../responses/contract-create.response.dto';
 import { ContractDetailResponseDto } from '../responses/contract-detail.response.dto';
 import { ContractListItemResponseDto } from '../responses/contract-list-item.response.dto';
@@ -261,6 +264,31 @@ export class ContractController {
       ContractEntity
     >(ActivateContractRequest.toCommand(request, contractId, user.id));
     return ContractActivateResponseDto.fromDomain(contract);
+  }
+
+  @Post(':contractId/extend')
+  @Roles(UserRole.LANDLORD)
+  @HttpCode(HttpStatus.OK)
+  @ResponseCode(ContractResponseCodeConstant.CONTRACT_EXTENDED)
+  @ApiOperation({
+    operationId: 'postContractsContractidExtend',
+    summary: 'Extend an active contract end date',
+  })
+  @ApiParam({ name: 'contractId', type: String, format: 'uuid' })
+  @ApiSuccessResponse({
+    code: ContractResponseCodeConstant.CONTRACT_EXTENDED,
+    dataDto: ContractExtendResponseDto,
+  })
+  async extend(
+    @Param('contractId', ParseUUIDPipe) contractId: Uuid,
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() request: ExtendContractRequest,
+  ): Promise<ContractExtendResponseDto> {
+    const contract = await this.commandBus.execute<
+      ContractExtendCommand,
+      ContractEntity
+    >(ExtendContractRequest.toCommand(request, contractId, user.id));
+    return ContractExtendResponseDto.fromDomain(contract);
   }
 
   @Post(':contractId/complete-checkout')

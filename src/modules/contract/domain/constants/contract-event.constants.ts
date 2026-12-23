@@ -8,5 +8,6 @@ export const CONTRACT_EVENTS = {
   CREATED: 'contract.created',
   UPDATED: 'contract.updated',
   ACTIVATED: 'contract.activated',
+  EXTENDED: 'contract.extended',
   TERMINATED: 'contract.terminated',
 } as const;
