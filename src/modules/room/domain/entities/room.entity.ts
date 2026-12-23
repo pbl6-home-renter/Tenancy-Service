@@ -198,7 +198,9 @@ export class Room extends AggregateRoot {
       if (new Set(props.photoMediaIds).size !== props.photoMediaIds.length) {
         throw new InvalidRoomException('photoMediaIds must be unique');
       }
-      this._photoMedia = props.photoMediaIds.map((id) => MediaReference.create(id));
+      this._photoMedia = props.photoMediaIds.map((id) =>
+        MediaReference.create(id),
+      );
     }
     this.touch();
 
@@ -273,6 +275,18 @@ export class Room extends AggregateRoot {
     }
 
     this.changeStatus(RoomStatus.AVAILABLE);
+  }
+
+  markMaintenance(): void {
+    this.assertNotDeleted();
+    if (this._status !== RoomStatus.AVAILABLE) {
+      throw new InvalidRoomTransitionException(
+        this._status,
+        RoomStatus.MAINTENANCE,
+      );
+    }
+
+    this.changeStatus(RoomStatus.MAINTENANCE);
   }
 
   private assertValid(): void {
