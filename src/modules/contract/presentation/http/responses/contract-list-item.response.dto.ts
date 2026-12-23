@@ -16,6 +16,12 @@ export class ContractListItemResponseDto {
   @ApiProperty()
   roomName: string;
 
+  @ApiProperty({ type: String, format: 'uuid' })
+  buildingId: Uuid;
+
+  @ApiProperty()
+  buildingName: string;
+
   @ApiProperty({ type: String, nullable: true })
   tenantName: string | null;
 
@@ -46,6 +52,8 @@ export class ContractListItemResponseDto {
     response.contractCode = `HD-${contract.id.slice(0, 6)}`;
     response.roomId = contract.roomId;
     response.roomName = contract.roomName;
+    response.buildingId = contract.buildingId;
+    response.buildingName = contract.buildingName;
     response.tenantName = contract.tenantName;
     response.tenantPhone = contract.tenantPhone;
     response.status = contract.status;
