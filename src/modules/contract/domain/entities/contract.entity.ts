@@ -10,6 +10,7 @@ import { MediaReference } from 'modules/media/domain/value-objects/media-referen
 import { ContractCreatedEvent } from '../events/contract-created.event';
 import { ContractUpdatedEvent } from '../events/contract-updated.event';
 import { ContractActivatedEvent } from '../events/contract-activated.event';
+import { ContractExtendedEvent } from '../events/contract-extended.event';
 import { ContractTerminatedEvent } from '../events/contract-terminated.event';
 import { ContractHandoverConflictException } from '../exceptions/contract-handover-conflict.exception';
 import { ContractNotActiveException } from '../exceptions/contract-not-active.exception';
@@ -38,7 +39,7 @@ export class ContractEntity extends AggregateRoot {
     private readonly _depositAmount: number,
     private readonly _rentPrice: number,
     private readonly _startDate: string,
-    private readonly _endDate: string,
+    private _endDate: string,
     private _vehicleCount: number | null,
     private _status: ContractStatus,
     private _description: string | null,
@@ -329,6 +330,70 @@ export class ContractEntity extends AggregateRoot {
         this.roomId,
         this.landlordId,
         checkoutDate,
+      ),
+    );
+  }
+
+  /** Extends an active contract's endDate without mutating rent, deposit or original signed files. */
+  extend(
+    newEndDate: string,
+    options?: {
+      description?: string | null;
+      addendumMediaIds?: Uuid[];
+    },
+  ): void {
+    this.assertNotDeleted();
+    if (this._status !== ContractStatus.ACTIVE) {
+      throw new ContractNotActiveException();
+    }
+    ContractEntity.assertDate('newEndDate', newEndDate);
+    if (newEndDate <= this._endDate) {
+      throw new ValidationException(
+        'newEndDate must be after the current endDate',
+      );
+    }
+    if (options?.description !== undefined) {
+      ContractEntity.assertNullableText(
+        'description',
+        options.description,
+        500,
+      );
+    }
+    const addendumMediaIds = options?.addendumMediaIds ?? [];
+    if (addendumMediaIds.length > 0) {
+      if (
+        !addendumMediaIds.every(isValidUuid) ||
+        new Set(addendumMediaIds).size !== addendumMediaIds.length
+      ) {
+        throw new ValidationException('addendumMediaIds must be unique UUIDs');
+      }
+      const existing = new Set(this.signedContractMediaIds);
+      if (addendumMediaIds.some((id) => existing.has(id))) {
+        throw new ValidationException(
+          'addendumMediaIds must not duplicate existing signed media',
+        );
+      }
+    }
+
+    const previousEndDate = this._endDate;
+    this._endDate = newEndDate;
+    if (options?.description !== undefined) {
+      this._description = options.description;
+    }
+    if (addendumMediaIds.length > 0) {
+      this._signedContractMedia = [
+        ...this._signedContractMedia,
+        ...addendumMediaIds.map(MediaReference.create),
+      ];
+    }
+    this.touch();
+    this.addDomainEvent(
+      new ContractExtendedEvent(
+        this.id,
+        this.roomId,
+        this.landlordId,
+        previousEndDate,
+        newEndDate,
       ),
     );
   }

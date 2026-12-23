@@ -21,6 +21,7 @@ import { ContractTypeormEntity } from './infrastructure/persistence/contract.ent
 import { TypeOrmContractRepository } from './infrastructure/persistence/contract.repository';
 import { TypeOrmContractReadRepository } from './infrastructure/persistence/contract-read.repository';
 import { ContractActivateCommandHandler } from './application/commands/contract-activate/contract-activate.command.handler';
+import { ContractExtendCommandHandler } from './application/commands/contract-extend/contract-extend.command.handler';
 import { ContractCreateCommandHandler } from './application/commands/contract-create/contract-create.command.handler';
 import { ContractUpdateCommandHandler } from './application/commands/contract-update/contract-update.command.handler';
 import { ContractTemplateApplyCommandHandler } from './application/commands/contract-template-apply/contract-template-apply.command.handler';
@@ -62,6 +63,7 @@ const commandHandlers = [
   ContractCreateCommandHandler,
   ContractUpdateCommandHandler,
   ContractActivateCommandHandler,
+  ContractExtendCommandHandler,
 ];
 const queryHandlers = [
   ContractTenantListQueryHandler,
