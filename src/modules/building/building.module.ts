@@ -23,6 +23,7 @@ import { RoomTypeormEntity } from 'modules/room/infrastructure/persistence/room.
 import { BuildingTypeormEntity } from './infrastructure/persistence/building.typeorm-entity';
 import { BuildingApproveCommandHandler } from './application/commands/building-approve/building-approve.command.handler';
 import { BuildingRejectCommandHandler } from './application/commands/building-reject/building-reject.command.handler';
+import { BuildingResubmitCommandHandler } from './application/commands/building-resubmit/building-resubmit.command.handler';
 import { BuildingListForAdminQueryHandler } from './application/queries/building-list-for-admin/building-list-for-admin.query.handler';
 import { BuildingGetAdminQueryHandler } from './application/queries/building-get-admin/building-get-admin.query.handler';
 import { AdminBuildingController } from './presentation/http/controllers/admin-building.controller';
@@ -36,6 +37,7 @@ import { IdentityBuildingNotificationRecipientReader } from './infrastructure/se
 const commandHandlers = [
   BuildingApproveCommandHandler,
   BuildingRejectCommandHandler,
+  BuildingResubmitCommandHandler,
   BuildingCreateCommandHandler,
   BuildingUpdateCommandHandler,
   BuildingDeleteCommandHandler,

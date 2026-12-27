@@ -41,6 +41,7 @@ import { BuildingApproveCommand } from '../../../application/commands/building-a
 import { BuildingCreateCommand } from '../../../application/commands/building-create/building-create.command';
 import { BuildingDeleteCommand } from '../../../application/commands/building-delete/building-delete.command';
 import { BuildingRejectCommand } from '../../../application/commands/building-reject/building-reject.command';
+import { BuildingResubmitCommand } from '../../../application/commands/building-resubmit/building-resubmit.command';
 import { BuildingUpdateCommand } from '../../../application/commands/building-update/building-update.command';
 import { BuildingEntity } from '../../../domain/entities/building.entity';
 import { BuildingResponseCodeConstant } from '../constants/building-response-code.constant';
@@ -51,6 +52,7 @@ import { ReviewBuildingRequest } from '../requests/review-building.request';
 import { UpdateBuildingRequest } from '../requests/update-building.request';
 import { BuildingApproveResponseDto } from '../responses/building-approve.response.dto';
 import { BuildingRejectResponseDto } from '../responses/building-reject.response.dto';
+import { BuildingResubmitResponseDto } from '../responses/building-resubmit.response.dto';
 import { BuildingUpdateResponseDto } from '../responses/building-update.response.dto';
 import { BuildingResponseDto } from '../responses/building.response.dto';
 import {
@@ -271,5 +273,42 @@ export class BuildingController {
       BuildingEntity
     >(new BuildingRejectCommand(user.id, buildingId, request.note));
     return BuildingRejectResponseDto.fromDomain(building);
+  }
+
+  @Post(':buildingId/resubmit')
+  @Roles(UserRole.LANDLORD)
+  @HttpCode(HttpStatus.OK)
+  @ResponseCode(BuildingResponseCodeConstant.BUILDING_RESUBMITTED)
+  @ApiOperation({
+    operationId: 'postBuildingsBuildingidResubmit',
+    summary: 'Resubmit rejected building for approval',
+  })
+  @ApiParam({ name: 'buildingId', type: String, format: 'uuid' })
+  @ApiSuccessResponse({
+    code: BuildingResponseCodeConstant.BUILDING_RESUBMITTED,
+    dataDto: BuildingResubmitResponseDto,
+  })
+  @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'FORBIDDEN' })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'RESOURCE_NOT_FOUND',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'BUILDING_NOT_REJECTED',
+  })
+  @ApiResponse({
+    status: HttpStatus.UNPROCESSABLE_ENTITY,
+    description: 'BUILDING_RESUBMIT_NO_CHANGES',
+  })
+  async resubmit(
+    @Param('buildingId', ParseUUIDPipe) buildingId: Uuid,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<BuildingResubmitResponseDto> {
+    const building = await this.commandBus.execute<
+      BuildingResubmitCommand,
+      BuildingEntity
+    >(new BuildingResubmitCommand(user.id, buildingId));
+    return BuildingResubmitResponseDto.fromDomain(building);
   }
 }

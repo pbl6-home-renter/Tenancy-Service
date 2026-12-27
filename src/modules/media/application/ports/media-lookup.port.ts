@@ -7,6 +7,8 @@ export interface MediaInfo {
   purpose: string;
   status: string;
   url?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface MediaLookupPort {
