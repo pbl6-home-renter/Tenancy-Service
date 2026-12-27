@@ -14,6 +14,7 @@ describe('P15 production revenue SQL on disposable PostgreSQL', () => {
     foreignRoom = generateUuid();
   const contract = generateUuid(),
     foreignContract = generateUuid();
+  const tenant = generateUuid();
   const issued = generateUuid(),
     zeroReceipts = generateUuid(),
     foreignInvoice = generateUuid();
@@ -22,8 +23,10 @@ describe('P15 production revenue SQL on disposable PostgreSQL', () => {
     await db.postgres.exec(`
       CREATE TABLE buildings(id uuid PRIMARY KEY, landlord_id uuid, name text, is_deleted boolean DEFAULT false);
       CREATE TABLE rooms(id uuid PRIMARY KEY, building_id uuid, name text, is_deleted boolean DEFAULT false);
-      CREATE TABLE contracts(id uuid PRIMARY KEY, room_id uuid, landlord_id uuid, is_deleted boolean DEFAULT false);
-      CREATE TABLE invoices(id uuid PRIMARY KEY, contract_id uuid, code text, period text, total_amount numeric(14,0), status text, is_deleted boolean DEFAULT false);
+      CREATE TABLE contracts(id uuid PRIMARY KEY, room_id uuid, landlord_id uuid, is_deleted boolean DEFAULT false, tenant_id uuid, tenant_name text, tenant_phone text);
+      CREATE TABLE invoices(id uuid PRIMARY KEY, contract_id uuid, code text, period text, total_amount numeric(14,0), status text, is_deleted boolean DEFAULT false, rent_amount numeric(14,4), issued_at timestamptz);
+      CREATE TABLE billing_settings(building_id uuid, room_id uuid, landlord_id uuid, scope text, payment_due_day smallint, is_deleted boolean DEFAULT false, is_active boolean DEFAULT true);
+      CREATE TABLE tenant_user_projections(user_id uuid PRIMARY KEY, phone text, is_deleted boolean DEFAULT false);
     `);
     for (const [b, owner, r, c] of [
       [building, landlord, room, contract],
@@ -42,6 +45,18 @@ describe('P15 production revenue SQL on disposable PostgreSQL', () => {
         [c, r, owner],
       );
     }
+    await db.postgres.query(
+      "UPDATE contracts SET tenant_id = $1, tenant_name = 'Nguyen Van A' WHERE id = $2",
+      [tenant, contract],
+    );
+    await db.postgres.query(
+      "INSERT INTO tenant_user_projections(user_id, phone) VALUES ($1, '0901234567')",
+      [tenant],
+    );
+    await db.postgres.query(
+      "INSERT INTO billing_settings(building_id, room_id, landlord_id, scope, payment_due_day) VALUES ($1, $2, $3, 'room', 10), ($1, NULL, $3, 'building', 5)",
+      [building, room, landlord],
+    );
     const rows = [
       [issued, contract, '2026-11', 'issued', false],
       [zeroReceipts, contract, '2026-12', 'issued', false],
@@ -58,7 +73,7 @@ describe('P15 production revenue SQL on disposable PostgreSQL', () => {
     ];
     for (const [id, c, period, status, deleted] of rows) {
       await db.postgres.query(
-        'INSERT INTO invoices VALUES ($1,$2,$3,$4,2000000,$5,$6)',
+        "INSERT INTO invoices VALUES ($1,$2,$3,$4,2000000,$5,$6,1500000.1250,'2026-11-01T02:00:00Z')",
         [id, c, `INV-${id}`, period, status, deleted],
       );
     }
@@ -74,10 +89,29 @@ describe('P15 production revenue SQL on disposable PostgreSQL', () => {
     expect(rows.map((row) => row.invoiceId).sort()).toEqual(
       [issued, zeroReceipts].sort(),
     );
-    expect(rows[0].totalAmount).toBe('2000000');
+    expect(rows[0]).toMatchObject({
+      totalAmount: '2000000',
+      rentAmount: '1500000.1250',
+      issuedAt: new Date('2026-11-01T02:00:00Z'),
+      dueDate: '2026-11-10',
+      tenantName: 'Nguyen Van A',
+      tenantPhone: '0901234567',
+    });
     expect(
       await reader.findIssued(landlord, '2026-11', '2026-12', foreignBuilding),
     ).toEqual([]);
+    await db.postgres.exec(
+      "UPDATE billing_settings SET is_active=false WHERE scope='room'",
+    );
+    expect(
+      await reader.findIssued(landlord, '2026-11', '2026-11'),
+    ).toMatchObject([{ dueDate: '2026-11-05' }]);
+    await db.postgres.exec(
+      "UPDATE billing_settings SET is_deleted=true WHERE scope='building'",
+    );
+    expect(
+      await reader.findIssued(landlord, '2026-11', '2026-11'),
+    ).toMatchObject([{ dueDate: null }]);
     await db.postgres.exec(
       'UPDATE rooms SET is_deleted=true; UPDATE contracts SET is_deleted=true; UPDATE buildings SET is_deleted=true',
     );

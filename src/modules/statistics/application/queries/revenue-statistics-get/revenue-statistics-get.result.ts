@@ -3,6 +3,8 @@ import { RevenueInvoice } from '../../ports/revenue-invoice-read.port';
 export interface RevenuePeriodResult {
   period: string;
   issuedTotal: string;
+  rentIssuedTotal: string;
+  serviceIssuedTotal: string;
   invoiceCount: number;
   collectedAmount: string | null;
   refundedAmount: string | null;
@@ -15,7 +17,12 @@ export interface RevenuePeriodResult {
   overpaidCount: number | null;
 }
 
-export interface RevenueDebtResult extends RevenueInvoice {
+export interface RevenueDebtResult extends Omit<
+  RevenueInvoice,
+  'rentAmount' | 'issuedAt'
+> {
+  issuedAt: string | null;
+  isOverdue: boolean;
   collectedAmount: string;
   outstandingAmount: string;
 }

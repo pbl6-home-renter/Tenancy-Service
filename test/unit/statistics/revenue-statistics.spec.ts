@@ -21,6 +21,11 @@ function setup() {
       invoiceCode: `INV-202611-ABC${index}`,
       period: '2026-11',
       totalAmount,
+      rentAmount: '2000000.1250',
+      issuedAt: new Date('2026-11-01T00:00:00.000Z'),
+      dueDate: null,
+      tenantName: 'Nguyen Van A',
+      tenantPhone: null,
       buildingId,
       buildingName: 'B1',
       roomId: generateUuid(),
@@ -84,6 +89,8 @@ describe('P15 revenue aggregation', () => {
     expect(result.periods[1]).toEqual({
       period: '2026-11',
       issuedTotal: '7500000',
+      rentIssuedTotal: '6000000.375',
+      serviceIssuedTotal: '1499999.625',
       invoiceCount: 3,
       collectedAmount: '6300000',
       refundedAmount: '300000',
@@ -106,9 +113,12 @@ describe('P15 revenue aggregation', () => {
       period: '2026-12',
       issuedTotal: '0',
     });
+    const { rentAmount: _rentAmount, issuedAt, ...debt } = state.invoices[1];
     expect(result.debts?.items).toEqual([
       {
-        ...state.invoices[1],
+        ...debt,
+        issuedAt: issuedAt?.toISOString(),
+        isOverdue: false,
         collectedAmount: '1000000',
         outstandingAmount: '1500000',
       },
@@ -154,6 +164,8 @@ describe('P15 revenue aggregation', () => {
     expect(result.periods[1]).toEqual({
       period: '2026-11',
       issuedTotal: '7500000',
+      rentIssuedTotal: '6000000.375',
+      serviceIssuedTotal: '1499999.625',
       invoiceCount: 3,
       collectedAmount: null,
       refundedAmount: null,
@@ -204,6 +216,39 @@ describe('P15 revenue aggregation', () => {
       partialCount: 0,
       paidCount: 0,
     });
+  });
+
+  it('paginates and sorts debt across all selected periods in range mode', async () => {
+    const state = setup();
+    state.invoices[0].period = '2026-10';
+    state.invoices[0].dueDate = '2026-10-05';
+    state.totals[0].collectedAmount = '0';
+    const query = new RevenueStatisticsGetQuery(
+      state.landlordId,
+      state.query.range,
+      state.buildingId,
+      1,
+      1,
+      'range',
+    );
+
+    jest.useFakeTimers({ now: new Date('2026-10-05T16:59:59Z') });
+    try {
+      const dueToday = await state.handler.execute(query);
+      expect(dueToday.debts?.items).toMatchObject([
+        { invoiceId: state.invoices[0].invoiceId, isOverdue: false },
+      ]);
+      expect(dueToday.debts?.pagination).toMatchObject({
+        totalItems: 2,
+        hasNextPage: true,
+      });
+
+      jest.setSystemTime(new Date('2026-10-05T17:00:00Z'));
+      const pastDue = await state.handler.execute(query);
+      expect(pastDue.debts?.items[0].isOverdue).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('keeps sums above Number.MAX_SAFE_INTEGER exact as strings', async () => {
