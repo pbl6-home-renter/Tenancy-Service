@@ -10,10 +10,12 @@ import { BuildingCreatedEvent } from '../events/building-created.event';
 import { BuildingUpdatedEvent } from '../events/building-updated.event';
 import { BuildingApprovedEvent } from '../events/building-approved.event';
 import { BuildingRejectedEvent } from '../events/building-rejected.event';
+import { BuildingResubmittedEvent } from '../events/building-resubmitted.event';
 import { BuildingDeletedEvent } from '../events/building-deleted.event';
 import { ApprovedBuildingLockedException } from '../exceptions/approved-building-locked.exception';
 import { BuildingNotFoundException } from '../exceptions/building-not-found.exception';
 import { BuildingNoteRequiredException } from '../exceptions/building-note-required.exception';
+import { BuildingResubmitNotRejectedException } from '../exceptions/building-resubmit-not-rejected.exception';
 import { InvalidBuildingStatusTransitionException } from '../exceptions/invalid-building-status-transition.exception';
 import { Latitude } from '../value-objects/latitude.vo';
 import { Longitude } from '../value-objects/longitude.vo';
@@ -231,6 +233,25 @@ export class BuildingEntity extends AggregateRoot {
         reviewedBy,
         reviewedAt.toISOString(),
         note,
+      ),
+    );
+  }
+
+  resubmit(): void {
+    this.assertNotDeleted();
+    if (this.status !== BuildingStatus.REJECTED) {
+      throw new BuildingResubmitNotRejectedException(this.id, this.status);
+    }
+    this._status = BuildingStatus.PENDING;
+    this._reviewedBy = null;
+    this._reviewedAt = null;
+    this._note = null;
+    this.touch();
+    this.addDomainEvent(
+      new BuildingResubmittedEvent(
+        this.id,
+        this.landlordId,
+        this.updatedAt.toISOString(),
       ),
     );
   }

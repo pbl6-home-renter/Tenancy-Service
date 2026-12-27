@@ -5,5 +5,6 @@ export const BUILDING_EVENTS = {
   UPDATED: 'building.updated',
   APPROVED: 'building.approved',
   REJECTED: 'building.rejected',
+  RESUBMITTED: 'building.resubmitted',
   DELETED: 'building.deleted',
 } as const;
