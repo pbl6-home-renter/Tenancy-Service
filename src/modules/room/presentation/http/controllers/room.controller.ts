@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   HttpCode,
+  HttpException,
   HttpStatus,
   Param,
   Patch,
@@ -11,6 +12,7 @@ import {
   Query,
   Res,
   ParseUUIDPipe,
+  Inject,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
@@ -46,7 +48,14 @@ import { RoomStatusUpdateResponseDto } from '../responses/room-status-update.res
 import { RoomUpdateResponseDto } from '../responses/room-update.response.dto';
 import { RoomMarkReadyResponseDto } from '../responses/room-mark-ready.response.dto';
 import { Public } from 'shared/presentation/decorators/auth/access-control.decorators';
-import { RoomCreateRequest } from '../requests/room-create.request';
+import { AppValidationPipe } from 'shared/presentation/http/pipes/app-validation.pipe';
+import {
+  RoomBatchCreateItemRequest,
+  RoomBatchCreateRequest,
+  RoomCreateRequest,
+} from '../requests/room-create.request';
+import { RoomBatchCreateService } from '../../../application/commands/room-create/room-batch-create.service';
+import { RoomBatchCreateResponseDto } from '../responses/room-batch-create.response.dto';
 import { RoomCreateResponseDto } from '../responses/room-create.response.dto';
 import { RoomCreateCommand } from '../../../application/commands/room-create/room-create.command';
 import { PublicRoomsQueryRequest } from '../requests/public-rooms-query.request';
@@ -61,9 +70,12 @@ import { RoomDetailResult } from '../../../application/queries/room-get-detail/r
 @ApiBearerAuth()
 @Controller()
 export class RoomController {
+  private readonly batchItemValidation = new AppValidationPipe();
   constructor(
     private readonly commandBus: CommandBus,
     private readonly queryBus: QueryBus,
+    @Inject(RoomBatchCreateService)
+    private readonly batchCreate: RoomBatchCreateService,
   ) {}
 
   @Get('rooms')
@@ -109,7 +121,10 @@ export class RoomController {
   async getDetail(
     @Param('roomId', ParseUUIDPipe) roomId: Uuid,
     @CurrentUser() user: AuthenticatedUser | undefined,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<RoomDetailResponseDto> {
+    response.vary('Authorization');
+    if (user) response.setHeader('Cache-Control', 'private, no-store');
     const room = await this.queryBus.execute<
       RoomGetDetailQuery,
       RoomDetailResult
@@ -137,6 +152,60 @@ export class RoomController {
     );
     response.setHeader('Location', `/api/v1/rooms/${room.id}`);
     return RoomCreateResponseDto.fromDomain(room);
+  }
+
+  @Post('buildings/:buildingId/rooms/batch')
+  @Roles(UserRole.LANDLORD)
+  @HttpCode(HttpStatus.OK)
+  @ResponseCode('ROOMS_BATCH_PROCESSED')
+  @ApiOperation({
+    operationId: 'postBuildingRoomsBatch',
+    summary: 'Create up to 20 rooms in one building',
+  })
+  @ApiSuccessResponse({
+    code: 'ROOMS_BATCH_PROCESSED',
+    dataDto: RoomBatchCreateResponseDto,
+  })
+  async createBatch(
+    @Param('buildingId', ParseUUIDPipe) buildingId: Uuid,
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() request: RoomBatchCreateRequest,
+  ): Promise<RoomBatchCreateResponseDto> {
+    const commands = await Promise.all(
+      request.rooms.map(async (item) => {
+        try {
+          const room = (await this.batchItemValidation.transform(item, {
+            type: 'body',
+            metatype: RoomBatchCreateItemRequest,
+          })) as RoomBatchCreateItemRequest;
+          return RoomCreateRequest.toCommand(
+            { ...room, buildingId },
+            user.id,
+            request.photoMediaIds,
+          );
+        } catch (error) {
+          if (!(error instanceof HttpException)) throw error;
+          const payload = error.getResponse();
+          return typeof payload === 'object' &&
+            'code' in payload &&
+            typeof payload.code === 'string'
+            ? payload.code
+            : 'VALIDATION_FAILED';
+        }
+      }),
+    );
+    const items = await this.batchCreate.execute(
+      user.id,
+      buildingId,
+      commands,
+      request.photoMediaIds ?? [],
+    );
+    return {
+      items: items.map(({ room, ...item }) => ({
+        ...item,
+        room: room ? RoomCreateResponseDto.fromDomain(room) : null,
+      })),
+    };
   }
 
   @Get('me/rooms')

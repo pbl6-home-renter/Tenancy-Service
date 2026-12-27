@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  HttpException,
+  Inject,
   Headers,
   HttpCode,
   HttpStatus,
@@ -12,6 +14,11 @@ import {
   Query,
   Res,
 } from '@nestjs/common';
+import { INTERNAL_HTTP_DI_TOKEN } from 'shared/application/di-tokens';
+import { PeerService } from 'shared/application/http/peer-service.enum';
+import { IInternalHttpClient } from 'shared/application/ports/internal-http-client.port';
+import { InvoiceStatus } from '../../../domain/enums/invoice-status.enum';
+import { InvoiceNotIssuedException } from '../../../domain/exceptions/invoice-not-issued.exception';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import {
   ApiBearerAuth,
@@ -20,7 +27,6 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { InvoiceMarkPaidCommand } from '../../../application/commands/invoice-mark-paid/invoice-mark-paid.command';
 import type { Response } from 'express';
 import type { InvoiceCancelResult } from '../../../application/commands/invoice-cancel/invoice-cancel.result';
 import { InvoiceCancelCommand } from '../../../application/commands/invoice-cancel/invoice-cancel.command';
@@ -74,6 +80,8 @@ export class InvoiceController {
   constructor(
     private readonly commands: CommandBus,
     private readonly queries: QueryBus,
+    @Inject(INTERNAL_HTTP_DI_TOKEN.CLIENT)
+    private readonly peers: IInternalHttpClient,
   ) {}
 
   @Post('generate')
@@ -241,10 +249,9 @@ export class InvoiceController {
   @ResponseCode('INVOICE_MARKED_PAID')
   @ApiOperation({
     operationId: 'postInvoicesInvoiceidMarkPaid',
-    summary: 'Record invoice collection outside the app',
+    summary: 'Record the remaining amount as a manual payment receipt',
   })
   @ApiSuccessResponse({
-    status: HttpStatus.OK,
     code: 'INVOICE_MARKED_PAID',
     dataDto: InvoiceDetailResponseDto,
   })
@@ -252,15 +259,39 @@ export class InvoiceController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('invoiceId', ParseUUIDPipe) invoiceId: Uuid,
   ): Promise<InvoiceDetailResponseDto> {
-    const invoice = await this.commands.execute<
-      InvoiceMarkPaidCommand,
-      InvoiceEntity
-    >(new InvoiceMarkPaidCommand(invoiceId, user.id));
     const view = await this.queries.execute<
       InvoiceDetailQuery,
       InvoiceDetailView
     >(new InvoiceDetailQuery(invoiceId, user.id, user.role));
-    return InvoiceDetailResponseDto.fromView({ ...view, invoice });
+    if (view.invoice.status === InvoiceStatus.PAID)
+      return InvoiceDetailResponseDto.fromView(view);
+    if (view.invoice.status !== InvoiceStatus.ISSUED)
+      throw new InvoiceNotIssuedException();
+
+    const result = await this.peers.post<{ code?: string }>(
+      PeerService.PAYMENT,
+      `/internal/payments/invoice-collections/${invoiceId}/settle-remainder`,
+      { landlordId: user.id },
+    );
+    if (
+      result.kind === 'response' &&
+      result.httpStatus === HttpStatus.NO_CONTENT
+    ) {
+      return InvoiceDetailResponseDto.fromView(view);
+    }
+    if (
+      result.kind === 'response' &&
+      result.httpStatus === HttpStatus.CONFLICT
+    ) {
+      throw new HttpException(
+        { code: result.body?.code ?? 'INVOICE_NOT_ISSUED' },
+        HttpStatus.CONFLICT,
+      );
+    }
+    throw new HttpException(
+      { code: 'DEPENDENCY_UNAVAILABLE' },
+      HttpStatus.SERVICE_UNAVAILABLE,
+    );
   }
 
   @Post(':invoiceId/cancel-invoice')

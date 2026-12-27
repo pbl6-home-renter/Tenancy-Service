@@ -1,3 +1,5 @@
+import { BillingSettingTypeormEntity } from 'modules/billing-setting/infrastructure/persistence/billing-setting.typeorm-entity';
+import { RatePolicyTypeormEntity } from 'modules/rate-policy/infrastructure/persistence/rate-policy.typeorm-entity';
 import { QueryRunner } from 'typeorm';
 import { memoryPostgres } from '../support/postgres-memory';
 import { RoomTypeormEntity } from 'modules/room/infrastructure/persistence/room.typeorm-entity';
@@ -29,6 +31,8 @@ describe('Favorite room SQL on PostgreSQL', () => {
       RoomTypeormEntity,
       BuildingTypeormEntity,
       FavoriteRoomTypeormEntity,
+      BillingSettingTypeormEntity,
+      RatePolicyTypeormEntity,
     ]);
     // Exercise the shipped migration, rather than synchronizing its replacement table.
     db.source.getMetadata(FavoriteRoomTypeormEntity).synchronize = false;
@@ -56,6 +60,31 @@ describe('Favorite room SQL on PostgreSQL', () => {
 
   afterAll(async () => {
     await db?.close();
+  });
+
+  it('filters by a building and matches Vietnamese names without accents', async () => {
+    await db.postgres.query(
+      "UPDATE rooms SET name = 'Đặng Thị' WHERE id = $1",
+      [roomB],
+    );
+    const page = await rooms.searchPublic({
+      pageNo: 1,
+      pageSize: 5,
+      filter: { buildingId, q: 'dang thi' },
+    });
+    expect(page.data.map(({ id }) => id)).toEqual([roomB]);
+    expect(
+      (
+        await rooms.searchPublic({
+          pageNo: 1,
+          pageSize: 5,
+          filter: { buildingId: generateUuid(), q: 'dang thi' },
+        })
+      ).data,
+    ).toEqual([]);
+    await db.postgres.query("UPDATE rooms SET name = '102' WHERE id = $1", [
+      roomB,
+    ]);
   });
 
   it('returns an empty page for a new tenant without requiring a profile', async () => {

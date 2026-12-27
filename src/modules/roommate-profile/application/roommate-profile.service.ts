@@ -3,12 +3,16 @@ import {
   RoommateProfileDetails,
   RoommateProfileDetailsInput,
 } from '../domain/value-objects/roommate-profile-details.vo';
+import { RoommateBudgetRangeInvalidException } from '../domain/exceptions/roommate-budget-range-invalid.exception';
 import { RoommateProfileNotFoundException } from '../domain/exceptions/roommate-profile-not-found.exception';
 import { RoommateTenantInactiveException } from '../domain/exceptions/roommate-tenant-inactive.exception';
 import { RoommateProfileRecord } from '../domain/roommate-profile.types';
 import { ROOMMATE_PROFILE_DI_TOKEN } from '../roommate-profile.di-token';
 import { RoommateProfileRepository } from '../domain/repositories/roommate-profile.repository';
-import { RoommateProfileReadPort } from './ports/roommate-profile-read.port';
+import {
+  RoommateProfileReadPort,
+  RoommateSearchFilter,
+} from './ports/roommate-profile-read.port';
 import {
   TenantDirectoryPort,
   TenantSummary,
@@ -18,7 +22,7 @@ import {
   PublicRoommateProfileResult,
 } from './roommate-profile.result';
 
-export interface ProfileSearchOptions {
+export interface ProfileSearchOptions extends RoommateSearchFilter {
   pageNo: number;
   pageSize: number;
   preferredArea?: string;
@@ -65,10 +69,22 @@ export class RoommateProfileService {
    * here, then only the page's rows are loaded.
    */
   async search(viewerId: string, options: ProfileSearchOptions) {
-    const { pageNo, pageSize } = options;
+    const { pageNo, pageSize, budgetMin, budgetMax } = options;
+    if (
+      budgetMin !== undefined &&
+      budgetMax !== undefined &&
+      budgetMin > budgetMax
+    ) {
+      throw new RoommateBudgetRangeInvalidException();
+    }
     const [, candidates] = await Promise.all([
       this.requireActiveTenant(viewerId),
-      this.reads.findCandidates(viewerId, options.preferredArea),
+      options.gender ||
+      options.budgetMin !== undefined ||
+      options.budgetMax !== undefined ||
+      options.lifestyle
+        ? this.reads.findCandidates(viewerId, options.preferredArea, options)
+        : this.reads.findCandidates(viewerId, options.preferredArea),
     ]);
     const users = await this.tenants.findActive(
       candidates.map((candidate) => candidate.tenantId),

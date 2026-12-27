@@ -1,3 +1,5 @@
+import { InternalHttpModule } from 'shared/infrastructure/http/internal-http.module';
+import { StatisticsModule } from 'modules/statistics/statistics.module';
 import { Module } from '@nestjs/common';
 import { CqrsModule } from '@nestjs/cqrs';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -7,7 +9,6 @@ import { MeterReadingModule } from 'modules/meter-reading/meter-reading.module';
 import { OutboxModule } from 'modules/outbox/outbox.module';
 import { RatePolicyModule } from 'modules/rate-policy/rate-policy.module';
 import { RoomModule } from 'modules/room/room.module';
-import { InvoiceMarkPaidCommandHandler } from './application/commands/invoice-mark-paid/invoice-mark-paid.command.handler';
 import { InvoiceGenerateCommandHandler } from './application/commands/invoice-generate/invoice-generate.command.handler';
 import { InvoiceCancelCommandHandler } from './application/commands/invoice-cancel/invoice-cancel.command.handler';
 import { InvoiceIssueCommandHandler } from './application/commands/invoice-issue/invoice-issue.command.handler';
@@ -43,6 +44,8 @@ import { InvoiceCancelRecoveryScheduler } from './infrastructure/scheduler/invoi
 
 @Module({
   imports: [
+    StatisticsModule,
+    InternalHttpModule,
     CqrsModule,
     TypeOrmModule.forFeature([
       InvoiceTypeormEntity,
@@ -95,7 +98,6 @@ import { InvoiceCancelRecoveryScheduler } from './infrastructure/scheduler/invoi
       provide: INVOICE_DI_TOKEN.VOID_PAYMENT,
       useClass: InvoiceVoidPaymentAdapter,
     },
-    InvoiceMarkPaidCommandHandler,
     InvoiceListQueryHandler,
     InvoiceMyListQueryHandler,
     InvoiceDetailQueryHandler,

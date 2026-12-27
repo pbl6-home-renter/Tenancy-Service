@@ -20,6 +20,11 @@ export class MeterReadingListFilterRequest {
   @IsUuid()
   roomId?: Uuid;
 
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUuid()
+  buildingId?: Uuid;
+
   @ApiPropertyOptional({ enum: MeterType })
   @IsOptional()
   @IsEnum(MeterType)

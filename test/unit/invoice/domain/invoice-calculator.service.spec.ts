@@ -141,6 +141,32 @@ describe('P13-12 per-head utilities', () => {
     },
   );
 
+  it('charges room flat-rate water for the period without any water reading', () => {
+    const value = input();
+    const water = RateItem.create({
+      type: RateType.WATER,
+      name: 'Water',
+      rateKind: RateKind.FIXED_PER_PERIOD,
+      unitPrice: '125000',
+      steps: null,
+      billingUnit: BillingUnit.ROOM,
+    });
+    const result = calculation({
+      ...value,
+      contract: { ...value.contract, startDate: '2026-11-16' },
+      roomPolicy: { isActive: true, rates: [value.roomPolicy.rates[1], water] },
+      readings: { electricity: reading('10') },
+    });
+    expect(
+      result.breakdown.find((line) => line.type === RateType.WATER),
+    ).toMatchObject({
+      quantity: '1',
+      amount: '125000.0000',
+      previousReading: null,
+      currentReading: null,
+    });
+  });
+
   it('still requires the electricity reading when water is per head', () => {
     const value = input();
     expect(

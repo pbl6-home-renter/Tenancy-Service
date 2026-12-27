@@ -8,6 +8,7 @@ import {
   Param,
   ParseUUIDPipe,
   Patch,
+  Delete,
   Post,
   Put,
   Query,
@@ -37,6 +38,7 @@ import { PaginatedResponseDto } from 'shared/presentation/pagination/paginated.r
 import { ContractActivateCommand } from '../../../application/commands/contract-activate/contract-activate.command';
 import { ContractExtendCommand } from '../../../application/commands/contract-extend/contract-extend.command';
 import { ContractCreateCommand } from '../../../application/commands/contract-create/contract-create.command';
+import { ContractDeleteDraftCommand } from '../../../application/commands/contract-delete-draft/contract-delete-draft.command';
 import { ContractUpdateCommand } from '../../../application/commands/contract-update/contract-update.command';
 import { ContractTemplateApplyCommand } from '../../../application/commands/contract-template-apply/contract-template-apply.command';
 import { ContractCheckoutCompleteCommand } from '../../../application/commands/contract-checkout-complete/contract-checkout-complete.command';
@@ -214,6 +216,22 @@ export class ContractController {
       ContractRoomBuildingInfo
     >(new ContractRoomBuildingQuery(contract.roomId));
     return ContractDetailResponseDto.fromDomain(contract, roomInfo);
+  }
+
+  @Delete(':contractId')
+  @Roles(UserRole.LANDLORD)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    operationId: 'deleteContractsContractid',
+    summary: 'Soft-delete a draft contract',
+  })
+  async deleteDraft(
+    @Param('contractId', ParseUUIDPipe) contractId: Uuid,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<void> {
+    await this.commandBus.execute(
+      new ContractDeleteDraftCommand(contractId, user.id),
+    );
   }
 
   @Patch(':contractId')

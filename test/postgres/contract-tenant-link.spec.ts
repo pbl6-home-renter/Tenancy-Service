@@ -1,3 +1,5 @@
+import { InvoiceTypeormEntity } from 'modules/invoice/infrastructure/persistence/invoice.typeorm-entity';
+import { BillingSettingTypeormEntity } from 'modules/billing-setting/infrastructure/persistence/billing-setting.typeorm-entity';
 import { LandlordLockStateTypeormEntity } from 'modules/landlord-lock/infrastructure/persistence/landlord-lock-state.typeorm-entity';
 import { TypeOrmLandlordLockRepository } from 'modules/landlord-lock/infrastructure/persistence/landlord-lock.repository';
 import { IdentityLifecycleSubscriber } from 'modules/contract/presentation/messaging/identity-lifecycle.subscriber';
@@ -68,6 +70,8 @@ describe('Contract tenant linking on PostgreSQL', () => {
       OutboxTypeormEntity,
       InboxTypeormEntity,
       LandlordLockStateTypeormEntity,
+      InvoiceTypeormEntity,
+      BillingSettingTypeormEntity,
     ]);
     await db.source.synchronize();
     contracts = new TypeOrmContractRepository(
@@ -618,7 +622,12 @@ describe('Contract tenant linking on PostgreSQL', () => {
         (row) => row.contractId,
       ),
     ).toContain(contract.id);
-    await new ContractUpdateCommandHandler(contracts, uow, outbox).execute(
+    await new ContractUpdateCommandHandler(
+      contracts,
+      uow,
+      outbox,
+      projection,
+    ).execute(
       new ContractUpdateCommand(contract.id, contract.landlordId, {
         vehicleCount: 2,
       }),

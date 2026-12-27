@@ -14,6 +14,7 @@ import { RoomDeleteCommandHandler } from './application/commands/room-delete/roo
 import { RoomMarkReadyCommandHandler } from './application/commands/room-mark-ready/room-mark-ready.command.handler';
 import { RoomStatusUpdateCommandHandler } from './application/commands/room-status-update/room-status-update.command.handler';
 import { BuildingModule } from 'modules/building/building.module';
+import { RoomBatchCreateService } from './application/commands/room-create/room-batch-create.service';
 import { RoomCreateCommandHandler } from './application/commands/room-create/room-create.command.handler';
 import { TypeOrmRoomReadRepository } from './infrastructure/persistence/room-read.repository';
 import { RoomPublicSearchQueryHandler } from './application/queries/room-public-search/room-public-search.query.handler';
@@ -80,6 +81,7 @@ const queryHandlers = [
       provide: ROOM_DI_TOKEN.FAVORITES,
       useClass: TypeOrmFavoriteRoomRepository,
     },
+    RoomBatchCreateService,
     ...commandHandlers,
     ...queryHandlers,
   ],

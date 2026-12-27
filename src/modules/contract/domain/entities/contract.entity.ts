@@ -29,16 +29,17 @@ export class ContractEntity extends AggregateRoot {
   // Retained for legacy terminated contracts awaiting handover; never creates new lock cycles.
   private _lockTerminationCycleId: Uuid | null = null;
   private _handoverCompletedOn: string | null = null;
+  private _addendumMediaIds: Uuid[] = [];
   private constructor(
     id: Uuid,
     private readonly _landlordId: Uuid,
     private readonly _roomId: Uuid,
     private _tenantId: Uuid | null,
-    private readonly _tenantName: string | null,
-    private readonly _tenantPhone: string | null,
-    private readonly _depositAmount: number,
-    private readonly _rentPrice: number,
-    private readonly _startDate: string,
+    private _tenantName: string | null,
+    private _tenantPhone: string | null,
+    private _depositAmount: number,
+    private _rentPrice: number,
+    private _startDate: string,
     private _endDate: string,
     private _vehicleCount: number | null,
     private _status: ContractStatus,
@@ -119,6 +120,9 @@ export class ContractEntity extends AggregateRoot {
     );
     contract._lockTerminationCycleId = props.lockTerminationCycleId ?? null;
     contract._handoverCompletedOn = props.handoverCompletedOn ?? null;
+    contract._addendumMediaIds = (props.addendumMediaIds ?? []).map(
+      (id) => MediaReference.create(id).mediaId,
+    );
     return contract;
   }
 
@@ -251,18 +255,50 @@ export class ContractEntity extends AggregateRoot {
     return this._signedContractMedia.map((reference) => reference.mediaId);
   }
 
-  updateDraft(input: UpdateContractProps): void {
+  get addendumMediaIds(): Uuid[] {
+    return [...this._addendumMediaIds];
+  }
+
+  updateDraft(input: UpdateContractProps, tenantId = this.tenantId): void {
     this.assertDraft();
-    if (input.vehicleCount !== undefined) {
-      throw new ContractNotDraftException(this.id);
+    if (Object.values(input).every((value) => value === undefined)) {
+      throw new ValidationException('At least one update field is required');
     }
-    if (input.description === undefined) {
-      throw new ValidationException(
-        'description is required for a draft update',
-      );
-    }
-    ContractEntity.assertNullableText('description', input.description, 500);
-    this._description = input.description;
+    const next = {
+      landlordId: this.landlordId,
+      roomId: this.roomId,
+      tenantId,
+      tenantName:
+        input.tenantName === undefined ? this.tenantName : input.tenantName,
+      tenantPhone:
+        input.tenantPhone === undefined ? this.tenantPhone : input.tenantPhone,
+      rentPrice:
+        input.rentPrice === undefined ? this.rentPrice : input.rentPrice,
+      depositAmount:
+        input.depositAmount === undefined
+          ? this.depositAmount
+          : input.depositAmount,
+      startDate:
+        input.startDate === undefined ? this.startDate : input.startDate,
+      endDate: input.endDate === undefined ? this.endDate : input.endDate,
+      vehicleCount:
+        input.vehicleCount === undefined
+          ? this.vehicleCount
+          : input.vehicleCount,
+    };
+    const description =
+      input.description === undefined ? this.description : input.description;
+    ContractEntity.validateProperties(next);
+    ContractEntity.assertNullableText('description', description, 500);
+    this._tenantId = next.tenantId;
+    this._tenantName = next.tenantName;
+    this._tenantPhone = next.tenantPhone;
+    this._rentPrice = next.rentPrice;
+    this._depositAmount = next.depositAmount;
+    this._startDate = next.startDate;
+    this._endDate = next.endDate;
+    this._vehicleCount = next.vehicleCount;
+    this._description = description;
     this.recordUpdate();
   }
 
@@ -375,6 +411,7 @@ export class ContractEntity extends AggregateRoot {
       }
     }
 
+    this._addendumMediaIds.push(...addendumMediaIds);
     const previousEndDate = this._endDate;
     this._endDate = newEndDate;
     if (options?.description !== undefined) {

@@ -1,4 +1,5 @@
 import { landlordLockedSql } from 'modules/landlord-lock/infrastructure/persistence/landlord-locked.sql';
+import { invoiceDueDateSql } from './invoice-due-date.sql';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, SelectQueryBuilder } from 'typeorm';
@@ -82,6 +83,11 @@ export class TypeOrmInvoiceReadAdapter implements InvoiceReadPort {
       .addSelect('invoice.status', 'invoiceStatus')
       .addSelect('invoice.issuedAt', 'issuedAt')
       .addSelect('invoice.paidAt', 'paidAt')
+      .addSelect(
+        invoiceDueDateSql('invoice.period', 'room', 'contract.landlord_id'),
+        'dueDate',
+      )
+      .addOrderBy('invoice.id', 'ASC')
       .offset((options.pageNo - 1) * options.pageSize)
       .limit(options.pageSize)
       .getRawMany<InvoiceListRow>();
@@ -128,6 +134,10 @@ export class TypeOrmInvoiceReadAdapter implements InvoiceReadPort {
         ],
       });
     applyContractTenantAccess(query, tenantId);
+    if (options.filter?.status)
+      query.andWhere('invoice.status = :status', {
+        status: options.filter.status,
+      });
     if (options.filter?.contractId)
       query.andWhere('invoice.contractId = :contractId', {
         contractId: options.filter.contractId,
@@ -178,6 +188,10 @@ export class TypeOrmInvoiceReadAdapter implements InvoiceReadPort {
   ): Promise<InvoiceDetailView | null> {
     const query = this.detailQuery()
       .addSelect(landlordLockedSql('contract'), 'landlordLocked')
+      .addSelect(
+        invoiceDueDateSql('invoice.period', 'room', 'contract.landlord_id'),
+        'dueDate',
+      )
       .andWhere('invoice.id = :id', { id })
       .andWhere('invoice.status IN (:...visibleStatuses)', {
         visibleStatuses: [

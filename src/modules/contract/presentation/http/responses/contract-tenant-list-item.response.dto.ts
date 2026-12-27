@@ -19,6 +19,9 @@ export class ContractTenantListItemResponseDto {
   })
   tenantName: string | null;
 
+  @ApiProperty({ type: String, nullable: true }) tenantPhone: string | null;
+  @ApiProperty({ type: String, nullable: true }) currentRoomName: string | null;
+
   @ApiProperty()
   isLinked: boolean;
 
@@ -37,6 +40,8 @@ export class ContractTenantListItemResponseDto {
     const dto = new ContractTenantListItemResponseDto();
     dto.contractMemberId = result.contractMemberId;
     dto.tenantName = result.tenantName;
+    dto.tenantPhone = result.tenantPhone;
+    dto.currentRoomName = result.currentRoomName;
     dto.isLinked = result.isLinked;
     dto.scope = result.scope;
     dto.contractCount = result.contractCount;

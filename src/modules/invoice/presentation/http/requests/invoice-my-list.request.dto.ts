@@ -11,9 +11,24 @@ import { ReadingPeriod } from 'modules/meter-reading/domain/value-objects/readin
 import { Uuid } from 'shared/domain/value-objects/uuid.vo';
 import { OffsetPaginationQueryRequestDto } from 'shared/presentation/pagination/offset-pagination.request.dto';
 import { IsUuid } from 'shared/presentation/validators/is-uuid.decorator';
-import { InvoiceMyListFilter } from '../../../application/ports/invoice-read.port';
+import {
+  InvoiceMyListFilter,
+  TenantInvoiceStatus,
+} from '../../../application/ports/invoice-read.port';
+
+import { InvoiceStatus } from '../../../domain/enums/invoice-status.enum';
+
+const tenantStatuses = [
+  InvoiceStatus.ISSUED,
+  InvoiceStatus.PAID,
+  InvoiceStatus.VOID,
+];
 
 export class InvoiceMyListFilterRequest implements InvoiceMyListFilter {
+  @ApiPropertyOptional({ enum: tenantStatuses })
+  @IsOptional()
+  @IsIn(tenantStatuses)
+  status?: TenantInvoiceStatus;
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
   @IsUuid()

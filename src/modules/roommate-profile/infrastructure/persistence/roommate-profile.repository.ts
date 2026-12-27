@@ -1,3 +1,4 @@
+import { RoommateSearchFilter } from '../../application/ports/roommate-profile-read.port';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository, SelectQueryBuilder } from 'typeorm';
@@ -94,8 +95,24 @@ export class TypeOrmRoommateProfileRepository
   async findCandidates(
     viewerId: string,
     preferredArea?: string,
+    filter?: RoommateSearchFilter,
   ): Promise<RoommateCandidate[]> {
-    return this.candidateQuery(viewerId, preferredArea)
+    const query = this.candidateQuery(viewerId, preferredArea);
+    if (filter?.gender)
+      query.andWhere('p.gender = :gender', { gender: filter.gender });
+    if (filter?.budgetMin !== undefined)
+      query.andWhere('p.budgetMax >= :budgetMin', {
+        budgetMin: filter.budgetMin,
+      });
+    if (filter?.budgetMax !== undefined)
+      query.andWhere('p.budgetMin <= :budgetMax', {
+        budgetMax: filter.budgetMax,
+      });
+    if (filter?.lifestyle === 'noSmoking')
+      query.andWhere("p.lifestyle ->> 'smoking' = 'false'");
+    if (filter?.lifestyle === 'petFriendly')
+      query.andWhere("p.lifestyle ->> 'petFriendly' = 'true'");
+    return query
       .select('p.id', 'id')
       .addSelect('p.tenantId', 'tenantId')
       .orderBy('p.createdAt', 'DESC')

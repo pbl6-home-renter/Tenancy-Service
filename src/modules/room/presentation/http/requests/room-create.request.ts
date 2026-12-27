@@ -1,6 +1,10 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, OmitType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
+  IsArray,
   IsEnum,
   IsInt,
   IsObject,
@@ -71,6 +75,7 @@ export class RoomCreateRequest {
   static toCommand(
     request: RoomCreateRequest,
     landlordId: Uuid,
+    photoMediaIds?: Uuid[],
   ): RoomCreateCommand {
     return new RoomCreateCommand(
       landlordId,
@@ -83,6 +88,31 @@ export class RoomCreateRequest {
       request.genderPolicy,
       request.maxOccupancy,
       request.amenities?.toRoomAmenities(),
+      photoMediaIds,
     );
   }
+}
+
+export class RoomBatchCreateItemRequest extends OmitType(RoomCreateRequest, [
+  'buildingId',
+] as const) {}
+
+export class RoomBatchCreateRequest {
+  @ApiProperty({
+    type: [RoomBatchCreateItemRequest],
+    minItems: 1,
+    maxItems: 20,
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(20)
+  rooms: unknown[];
+
+  @ApiPropertyOptional({ type: [String], format: 'uuid', maxItems: 20 })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @ArrayUnique()
+  @IsUuid('INVALID_UUID', { each: true })
+  photoMediaIds?: Uuid[];
 }

@@ -5,4 +5,5 @@ export interface MatchRequestListItemResult {
   request: MatchRequestEntity;
   requester: TenantSummary;
   target: TenantSummary;
+  counterpartUnavailable: boolean;
 }

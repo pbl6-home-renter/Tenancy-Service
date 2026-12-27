@@ -152,6 +152,10 @@ export class TypeOrmMeterReadingRepository
       .createQueryBuilder('reading')
       .where('reading.landlordId = :landlordId', { landlordId })
       .andWhere('reading.isDeleted = false');
+    if (query.filter?.buildingId)
+      qb.andWhere('reading.buildingId = :buildingId', {
+        buildingId: query.filter.buildingId,
+      });
     if (query.filter?.roomId)
       qb.andWhere('reading.roomId = :roomId', { roomId: query.filter.roomId });
     if (query.filter?.type)

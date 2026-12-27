@@ -6,6 +6,7 @@ import { ContractTenantGetByIdQueryHandler } from './application/queries/contrac
 import { TypeOrmContractTenantReadQuery } from './infrastructure/persistence/contract-tenant-read.query';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CqrsModule } from '@nestjs/cqrs';
+import { StatisticsModule } from 'modules/statistics/statistics.module';
 import { InternalHttpModule } from 'shared/infrastructure/http/internal-http.module';
 import { OutboxModule } from 'modules/outbox/outbox.module';
 import { InboxModule } from 'modules/inbox/inbox.module';
@@ -23,6 +24,7 @@ import { TypeOrmContractReadRepository } from './infrastructure/persistence/cont
 import { ContractActivateCommandHandler } from './application/commands/contract-activate/contract-activate.command.handler';
 import { ContractExtendCommandHandler } from './application/commands/contract-extend/contract-extend.command.handler';
 import { ContractCreateCommandHandler } from './application/commands/contract-create/contract-create.command.handler';
+import { ContractDeleteDraftCommandHandler } from './application/commands/contract-delete-draft/contract-delete-draft.command.handler';
 import { ContractUpdateCommandHandler } from './application/commands/contract-update/contract-update.command.handler';
 import { ContractTemplateApplyCommandHandler } from './application/commands/contract-template-apply/contract-template-apply.command.handler';
 import { ContractGetByIdQueryHandler } from './application/queries/contract-get-by-id/contract-get-by-id.query.handler';
@@ -62,6 +64,7 @@ const commandHandlers = [
   ContractMemberLeaveCommandHandler,
   ContractCreateCommandHandler,
   ContractUpdateCommandHandler,
+  ContractDeleteDraftCommandHandler,
   ContractActivateCommandHandler,
   ContractExtendCommandHandler,
 ];
@@ -82,6 +85,7 @@ const queryHandlers = [
 
 @Module({
   imports: [
+    StatisticsModule,
     CqrsModule,
     LandlordLockModule,
     TypeOrmModule.forFeature([

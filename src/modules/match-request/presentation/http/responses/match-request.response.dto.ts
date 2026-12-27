@@ -49,6 +49,8 @@ export class MatchRequestListResponseDto {
   @ApiProperty({ format: 'date-time', nullable: true })
   respondedAt: Date | null;
 
+  @ApiProperty() counterpartUnavailable: boolean;
+
   static fromListItem(
     result: MatchRequestListItemResult,
   ): MatchRequestListResponseDto {
@@ -60,6 +62,7 @@ export class MatchRequestListResponseDto {
           result.requester,
         ),
         target: MatchRequestParticipantResponseDto.fromTenant(result.target),
+        counterpartUnavailable: result.counterpartUnavailable,
       },
     );
   }

@@ -1,10 +1,35 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import { IsInt, IsString, Length, Max, Min, ValidateIf } from 'class-validator';
 import { Uuid } from 'shared/domain/value-objects/uuid.vo';
 import { ContractUpdateCommand } from '../../../application/commands/contract-update/contract-update.command';
 import { UpdateContractProps } from '../../../domain/entities/contract.props';
 
-export class UpdateContractRequest {
+import { CreateContractRequest } from './create-contract.request';
+
+export class UpdateContractRequest extends PickType(CreateContractRequest, [
+  'rentPrice',
+  'depositAmount',
+  'startDate',
+  'endDate',
+  'tenantName',
+  'tenantPhone',
+] as const) {
+  @ApiPropertyOptional({ minimum: 0 })
+  @ValidateIf((_request, value) => value !== undefined)
+  declare rentPrice: number;
+
+  @ApiPropertyOptional({ minimum: 0 })
+  @ValidateIf((_request, value) => value !== undefined)
+  declare depositAmount: number;
+
+  @ApiPropertyOptional({ format: 'date' })
+  @ValidateIf((_request, value) => value !== undefined)
+  declare startDate: string;
+
+  @ApiPropertyOptional({ format: 'date' })
+  @ValidateIf((_request, value) => value !== undefined)
+  declare endDate: string;
+
   @ApiPropertyOptional({
     type: String,
     minLength: 1,
@@ -39,6 +64,17 @@ export class UpdateContractRequest {
     }
     if (request.vehicleCount !== undefined) {
       updates.vehicleCount = request.vehicleCount;
+    }
+    for (const key of [
+      'rentPrice',
+      'depositAmount',
+      'startDate',
+      'endDate',
+      'tenantName',
+      'tenantPhone',
+    ] as const) {
+      const value = request[key];
+      if (value !== undefined) Object.assign(updates, { [key]: value });
     }
     return new ContractUpdateCommand(contractId, landlordId, updates);
   }

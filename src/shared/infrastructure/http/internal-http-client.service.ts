@@ -31,11 +31,13 @@ export class InternalHttpClient implements IInternalHttpClient {
     private readonly httpService: HttpService,
     configService: ApiConfigService,
   ) {
-    const { identityUrl, tenancyUrl, paymentUrl } = configService.peerServices;
+    const { identityUrl, tenancyUrl, paymentUrl, communityUrl } =
+      configService.peerServices;
     this.baseUrls = {
       [PeerService.IDENTITY]: identityUrl,
       [PeerService.TENANCY]: tenancyUrl,
       [PeerService.PAYMENT]: paymentUrl,
+      [PeerService.COMMUNITY]: communityUrl,
     };
     this.serviceToken = configService.auth.serviceToken;
   }

@@ -8,6 +8,9 @@ export type ContractTenantScope = 'current' | 'history';
 
 export interface ContractTenantFilter {
   scope?: ContractTenantScope;
+  buildingId?: Uuid;
+  roomId?: Uuid;
+  search?: string;
 }
 
 export interface ContractTenantReadPort {

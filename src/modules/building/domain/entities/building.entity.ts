@@ -20,6 +20,7 @@ import { InvalidBuildingStatusTransitionException } from '../exceptions/invalid-
 import { Latitude } from '../value-objects/latitude.vo';
 import { Longitude } from '../value-objects/longitude.vo';
 import {
+  BuildingDetails,
   BuildingProps,
   CreateBuildingProps,
   UpdateBuildingProps,
@@ -37,6 +38,9 @@ export class BuildingEntity extends AggregateRoot {
   private _reviewedBy: Uuid | null;
   private _reviewedAt: Date | null;
   private _note: string | null;
+  private _amenities: Record<string, unknown> | null = null;
+  private _description: string | null = null;
+  private _totalFloors: number | null = null;
 
   private constructor(
     id: Uuid,
@@ -116,7 +120,7 @@ export class BuildingEntity extends AggregateRoot {
     }
     BuildingEntity.validateNote(props.note, props.status);
 
-    return new BuildingEntity(
+    const building = new BuildingEntity(
       props.id,
       props.landlordId,
       props.name,
@@ -133,6 +137,8 @@ export class BuildingEntity extends AggregateRoot {
       new Date(props.updatedAt),
       props.isDeleted,
     );
+    building.setDetails(props);
+    return building;
   }
 
   get landlordId(): Uuid {
@@ -169,9 +175,30 @@ export class BuildingEntity extends AggregateRoot {
     return this._note;
   }
 
+  get amenities(): Record<string, unknown> | null {
+    return this._amenities;
+  }
+  get description(): string | null {
+    return this._description;
+  }
+  get totalFloors(): number | null {
+    return this._totalFloors;
+  }
+
   update(input: UpdateBuildingProps): void {
     this.assertNotDeleted();
-    if (this.status === BuildingStatus.APPROVED) {
+    if (
+      this.status === BuildingStatus.APPROVED &&
+      (input.name !== undefined ||
+        input.province !== undefined ||
+        input.ward !== undefined ||
+        input.address !== undefined ||
+        input.latitude !== undefined ||
+        input.longitude !== undefined ||
+        (input.amenities === undefined &&
+          input.description === undefined &&
+          input.totalFloors === undefined))
+    ) {
       throw new ApprovedBuildingLockedException(this.id);
     }
 
@@ -189,6 +216,7 @@ export class BuildingEntity extends AggregateRoot {
     BuildingEntity.validateProperties(next);
     const latitude = Latitude.create(next.latitude);
     const longitude = Longitude.create(next.longitude);
+    this.setDetails(input);
     this._name = next.name;
     this._province = next.province;
     this._ward = next.ward;
@@ -207,6 +235,35 @@ export class BuildingEntity extends AggregateRoot {
         this.longitude.value,
       ),
     );
+  }
+
+  private setDetails(input: BuildingDetails): void {
+    const { amenities, description, totalFloors } = input;
+    if (
+      amenities != null &&
+      (typeof amenities !== 'object' || Array.isArray(amenities))
+    ) {
+      throw new ValidationException('amenities must be an object');
+    }
+    if (
+      description != null &&
+      (typeof description !== 'string' || description.length > 500)
+    ) {
+      throw new ValidationException(
+        'description must contain at most 500 characters',
+      );
+    }
+    if (
+      totalFloors != null &&
+      (!Number.isInteger(totalFloors) ||
+        totalFloors < 1 ||
+        totalFloors > 2147483647)
+    ) {
+      throw new ValidationException('totalFloors must be a positive integer');
+    }
+    if (amenities !== undefined) this._amenities = amenities;
+    if (description !== undefined) this._description = description;
+    if (totalFloors !== undefined) this._totalFloors = totalFloors;
   }
 
   approve(reviewedBy: Uuid, note?: string): void {

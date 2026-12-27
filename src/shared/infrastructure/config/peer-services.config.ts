@@ -5,6 +5,7 @@ export interface PeerServicesConfig {
   tenancyUrl: string;
   /** Base URL of Payment Service on the private network, e.g. `http://payment:3003`. */
   paymentUrl: string;
+  communityUrl: string;
   /** Per-request timeout for internal HTTP calls. */
   timeoutMs: number;
 }

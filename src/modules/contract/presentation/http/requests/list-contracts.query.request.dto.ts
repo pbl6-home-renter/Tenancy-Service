@@ -3,6 +3,10 @@ import { Type } from 'class-transformer';
 import {
   IsEnum,
   IsIn,
+  IsInt,
+  Length,
+  Max,
+  Min,
   IsObject,
   IsOptional,
   IsString,
@@ -16,6 +20,19 @@ import { ContractStatus } from '../../../domain/enums/contract-status.enum';
 import { ContractListFilter } from '../../../domain/repositories/contract.repository';
 
 export class ContractListFilterRequestDto implements ContractListFilter {
+  @ApiPropertyOptional({ maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @Length(1, 200)
+  search?: string;
+
+  @ApiPropertyOptional({ minimum: 0, maximum: 365 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(365)
+  expiringWithinDays?: number;
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
   @IsUuid()

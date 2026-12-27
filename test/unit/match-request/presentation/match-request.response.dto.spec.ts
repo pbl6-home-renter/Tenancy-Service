@@ -31,6 +31,7 @@ describe('match request list response DTO', () => {
       request,
       requester,
       target,
+      counterpartUnavailable: false,
     });
 
     expect(result.requester).toBeInstanceOf(MatchRequestParticipantResponseDto);

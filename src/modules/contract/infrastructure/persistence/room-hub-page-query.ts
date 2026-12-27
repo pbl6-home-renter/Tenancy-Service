@@ -1,3 +1,4 @@
+import { invoiceDueDateSql } from 'modules/invoice/infrastructure/persistence/invoice-due-date.sql';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -45,6 +46,27 @@ export class TypeOrmRoomHubPageQuery implements RoomHubPageQueryPort {
       .addSelect('contract.rentPrice', 'rentPrice')
       .addSelect('contract.startDate', 'startDate')
       .addSelect('contract.endDate', 'endDate')
+      .addSelect('contract.landlordId', 'landlordId')
+      .addSelect('room.photo_media_ids', 'photoMediaIds')
+      .addSelect(
+        `(SELECT count(*)::int FROM contract_members member
+        WHERE member.contract_id = contract.id AND NOT member.is_deleted
+          AND member.tenant_id IS DISTINCT FROM :viewerId
+          AND member.joined_at <= (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+          AND (member.left_at IS NULL OR member.left_at > (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date))`,
+        'roommatesCount',
+      )
+      .addSelect(
+        `(SELECT json_build_object('id', i.id, 'code', i.code, 'period', i.period,
+        'totalAmount', i.total_amount::text, 'invoiceStatus', i.status, 'paidAt', i.paid_at,
+        'dueDate', ${invoiceDueDateSql('i.period', 'room', 'contract.landlord_id')})
+        FROM invoices i WHERE i.contract_id = contract.id AND NOT i.is_deleted
+          AND i.status IN ('issued', 'paid', 'void')
+          AND (i.issued_tenant_ids IS NULL OR :viewerId = ANY(i.issued_tenant_ids))
+        ORDER BY i.period DESC, i.issued_at DESC NULLS LAST, i.id LIMIT 1)`,
+        'currentInvoice',
+      )
+      .setParameter('viewerId', tenantId)
       .where('contract.isDeleted = false')
       .andWhere('contract.status = :status', { status: ContractStatus.ACTIVE });
     applyContractTenantAccess(query, tenantId);

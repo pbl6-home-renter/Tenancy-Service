@@ -50,7 +50,10 @@ export class RoomGetDetailQueryHandler implements IQueryHandler<
       }
     }
 
-    const room = await this.roomReadRepository.findDetailById(query.roomId);
+    const room = await this.roomReadRepository.findDetailById(
+      query.roomId,
+      viewer?.role === UserRole.TENANT ? viewer.id : undefined,
+    );
     if (!room) {
       throw new RoomNotFoundException(query.roomId);
     }
@@ -64,7 +67,14 @@ export class RoomGetDetailQueryHandler implements IQueryHandler<
     return {
       ...room,
       landlord,
-      photoUrls: roomPhotoUrls(room.id, room.photoMediaIds, media),
+      photoUrls: roomPhotoUrls(
+        room.id,
+        room.photoMediaIds,
+        media,
+        room.buildingId,
+      ),
+      effectiveBillingSetting:
+        isOwner || isAdmin ? room.effectiveBillingSetting : null,
     };
   }
 }

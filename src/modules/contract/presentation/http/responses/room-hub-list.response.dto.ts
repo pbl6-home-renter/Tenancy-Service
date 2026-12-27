@@ -16,6 +16,17 @@ export class RoomHubListResponseDto {
   @ApiProperty({ format: 'date' }) startDate: string;
   @ApiProperty({ format: 'date' }) endDate: string;
 
+  @ApiProperty({ type: String, nullable: true, format: 'uri' }) coverPhotoUrl:
+    string | null;
+  @ApiProperty({ type: Object, nullable: true }) landlord: NonNullable<
+    RoomHubListResult['landlord']
+  > | null;
+  @ApiProperty({ type: Object, nullable: true })
+  currentInvoice: RoomHubListResult['currentInvoice'];
+  @ApiProperty({ type: Number, nullable: true }) activeIssuesCount:
+    number | null;
+  @ApiProperty({ minimum: 0 }) roommatesCount: number;
+
   static fromReadModel(result: RoomHubListResult): RoomHubListResponseDto {
     const response = new RoomHubListResponseDto();
     response.contractId = result.contractId;
@@ -30,6 +41,11 @@ export class RoomHubListResponseDto {
     response.rentPrice = result.rentPrice;
     response.startDate = result.startDate;
     response.endDate = result.endDate;
+    response.coverPhotoUrl = result.coverPhotoUrl ?? null;
+    response.landlord = result.landlord ?? null;
+    response.currentInvoice = result.currentInvoice;
+    response.activeIssuesCount = result.activeIssuesCount ?? null;
+    response.roommatesCount = result.roommatesCount;
     return response;
   }
 }

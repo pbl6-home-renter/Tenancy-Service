@@ -6,6 +6,7 @@ import { MeterType } from '../../domain/enums/meter-type.enum';
 
 export interface MeterReadingPageFilter {
   roomId?: Uuid;
+  buildingId?: Uuid;
   type?: MeterType;
   period?: string;
 }

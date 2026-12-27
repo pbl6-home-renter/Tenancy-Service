@@ -12,12 +12,18 @@ export interface InvoiceListFilter {
   status?: InvoiceStatus;
 }
 
+export type TenantInvoiceStatus =
+  InvoiceStatus.ISSUED | InvoiceStatus.PAID | InvoiceStatus.VOID;
+
 export interface InvoiceMyListFilter {
+  status?: TenantInvoiceStatus;
   contractId?: Uuid;
   period?: string;
 }
 
 export interface InvoiceMyListView {
+  dueDate?: string | null;
+  remainingAmount?: string | null;
   landlordLocked: boolean;
   id: Uuid;
   code: string;
@@ -46,6 +52,9 @@ export interface InvoiceListView {
 }
 
 export interface InvoiceDetailView {
+  paidAt?: Date | null;
+  dueDate?: string | null;
+  remainingAmount?: string | null;
   landlordLocked?: boolean;
   invoice: InvoiceEntity;
   landlordId: Uuid;

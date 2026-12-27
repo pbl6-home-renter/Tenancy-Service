@@ -18,7 +18,14 @@ export class InvoiceMyListResponseDto implements InvoiceMyListView {
   @ApiProperty({ type: Date, nullable: true }) paidAt: Date | null;
   @ApiProperty({ type: Date, nullable: true }) issuedAt: Date | null;
 
+  @ApiProperty({ type: String, format: 'date', nullable: true }) dueDate:
+    string | null;
+  @ApiProperty({ type: String, nullable: true }) remainingAmount: string | null;
+
   static fromView(view: InvoiceMyListView): InvoiceMyListResponseDto {
-    return Object.assign(new InvoiceMyListResponseDto(), view);
+    return Object.assign(new InvoiceMyListResponseDto(), view, {
+      dueDate: view.dueDate ?? null,
+      remainingAmount: view.remainingAmount ?? null,
+    });
   }
 }

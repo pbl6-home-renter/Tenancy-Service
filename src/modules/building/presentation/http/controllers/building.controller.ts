@@ -59,6 +59,7 @@ import {
   BuildingSearchPublicQueryRequestDto,
   PublicBuildingFilterRequestDto,
 } from '../requests/building-search-public.query.request.dto';
+import { PublicBuildingListingService } from '../../../infrastructure/services/public-building-listing.service';
 import { PublicBuildingListResponseDto } from '../responses/public-building-list.response.dto';
 import { PublicBuildingDetailResponseDto } from '../responses/public-building-detail.response.dto';
 
@@ -69,6 +70,7 @@ export class BuildingController {
   constructor(
     private readonly commandBus: CommandBus,
     private readonly queryBus: QueryBus,
+    private readonly listings: PublicBuildingListingService,
   ) {}
 
   @Get()
@@ -96,8 +98,14 @@ export class BuildingController {
       BuildingSearchPublicQuery,
       PaginatedResult<BuildingEntity>
     >(BuildingSearchPublicQueryRequestDto.toQuery(request));
+    const listings = await this.listings.find(result.data);
     return PaginatedResponseDto.create({
-      data: result.data.map(PublicBuildingListResponseDto.fromDomain),
+      data: result.data.map((building) =>
+        PublicBuildingListResponseDto.fromDomain(
+          building,
+          listings.get(building.id),
+        ),
+      ),
       pagination: result.pagination,
     });
   }
@@ -124,7 +132,11 @@ export class BuildingController {
       BuildingGetPublicQuery,
       BuildingEntity
     >(new BuildingGetPublicQuery(buildingId));
-    return PublicBuildingDetailResponseDto.fromDomain(building);
+    const listings = await this.listings.find([building]);
+    return PublicBuildingDetailResponseDto.fromDomain(
+      building,
+      listings.get(building.id),
+    );
   }
 
   @Post('validate-address')
@@ -188,7 +200,7 @@ export class BuildingController {
   @ResponseCode(BuildingResponseCodeConstant.BUILDING_UPDATED)
   @ApiOperation({
     operationId: 'patchBuildingsBuildingid',
-    summary: 'Update my unapproved building',
+    summary: 'Update my building; approved buildings allow profile fields only',
   })
   @ApiSuccessResponse({
     code: BuildingResponseCodeConstant.BUILDING_UPDATED,

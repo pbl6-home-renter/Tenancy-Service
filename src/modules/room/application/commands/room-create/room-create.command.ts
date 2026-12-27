@@ -15,5 +15,6 @@ export class RoomCreateCommand implements ICommand {
     public readonly genderPolicy: GenderPolicy,
     public readonly maxOccupancy: number | null | undefined,
     public readonly amenities: RoomAmenities | undefined,
+    public readonly photoMediaIds?: Uuid[],
   ) {}
 }

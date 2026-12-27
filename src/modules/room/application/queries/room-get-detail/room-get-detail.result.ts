@@ -1,3 +1,4 @@
+import { RateItemProps } from 'modules/rate-policy/domain/value-objects/rate-item.vo';
 import { Uuid } from 'shared/domain/value-objects/uuid.vo';
 import { BuildingStatus } from 'modules/building/domain/enums/building-status.enum';
 import { RoomStatus } from '../../../domain/enums/room-status.enum';
@@ -7,6 +8,17 @@ import { LandlordContact } from '../../ports/landlord-contact.port';
 
 export interface RoomDetailResult extends RoomPublicSearchResult {
   photoUrls: string[];
+  createdAt: Date;
+  effectiveRatePolicy: {
+    source: 'room' | 'building';
+    rates: RateItemProps[];
+  } | null;
+  effectiveBillingSetting: {
+    source: 'room' | 'building';
+    paymentDueDay: number;
+    remindDay: number | null;
+    botEnabled: boolean;
+  } | null;
   buildingName: string;
   buildingStatus: BuildingStatus | null;
   buildingIsDeleted: boolean | null;
