@@ -93,6 +93,11 @@ async function main() {
                     invoiceCode: 'INV-202611-TEST',
                     period: '2026-11',
                     totalAmount: '2500000',
+                    rentAmount: '2000000.0000',
+                    issuedAt: null,
+                    dueDate: null,
+                    tenantName: null,
+                    tenantPhone: null,
                     buildingId: building,
                     buildingName: 'B1',
                     roomId: room,
@@ -165,6 +170,7 @@ async function main() {
       'buildingId=bad',
       'debtPageSize=101',
       'debtPage=0',
+      'debtScope=invalid',
       'debtPage=1.1',
       'debtPageSize=1&debtPageSize=2',
       'landlordId=forged',
@@ -176,6 +182,16 @@ async function main() {
     assert.equal(body.code, 'REVENUE_STATISTICS_FETCHED');
     assert.equal(body.data.periods[0].outstandingAmount, '1500000');
     assert.equal(body.data.debts.pagination.totalItems, 1);
+    const range = 'from=2026-11&to=2026-12';
+    assert.equal(
+      (await (await get(range)).json()).data.debts.pagination.totalItems,
+      0,
+    );
+    assert.equal(
+      (await (await get(`${range}&debtScope=range`)).json()).data.debts
+        .pagination.totalItems,
+      1,
+    );
     const locked = await get(query, 'locked');
     assert.equal(locked.status, 200);
     assert.deepEqual(await locked.json(), body);

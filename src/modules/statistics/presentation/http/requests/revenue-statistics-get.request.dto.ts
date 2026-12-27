@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -11,7 +12,11 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Uuid } from 'shared/domain/value-objects/uuid.vo';
 import { IsUuid } from 'shared/presentation/validators/is-uuid.decorator';
 import { RevenuePeriodRange } from '../../../domain/value-objects/revenue-period-range.vo';
-import { RevenueStatisticsGetQuery } from '../../../application/queries/revenue-statistics-get/revenue-statistics-get.query';
+import {
+  REVENUE_DEBT_SCOPES,
+  RevenueDebtScope,
+  RevenueStatisticsGetQuery,
+} from '../../../application/queries/revenue-statistics-get/revenue-statistics-get.query';
 
 export class RevenueStatisticsGetRequestDto {
   @ApiPropertyOptional({
@@ -43,6 +48,11 @@ export class RevenueStatisticsGetRequestDto {
   @Matches(RevenuePeriodRange.PATTERN)
   debtPeriod?: string;
 
+  @ApiPropertyOptional({ enum: REVENUE_DEBT_SCOPES, default: 'period' })
+  @IsOptional()
+  @IsIn(REVENUE_DEBT_SCOPES)
+  debtScope?: RevenueDebtScope;
+
   @ApiPropertyOptional({
     minimum: 1,
     maximum: Number.MAX_SAFE_INTEGER,
@@ -71,6 +81,7 @@ export class RevenueStatisticsGetRequestDto {
       request.buildingId,
       request.debtPage,
       request.debtPageSize,
+      request.debtScope,
     );
   }
 }

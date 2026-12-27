@@ -1,6 +1,7 @@
 import { Inject } from '@nestjs/common';
 import { IQueryHandler, QueryHandler } from '@nestjs/cqrs';
 import { BuildingNotOwnedException } from 'modules/building/domain/exceptions/building-not-owned.exception';
+import { InvoiceDecimal } from 'modules/invoice/domain/value-objects/invoice-decimal.vo';
 import { RevenueCollectionCalculator } from '../../../domain/services/revenue-collection.calculator';
 import {
   REVENUE_INVOICE_READ,
@@ -16,6 +17,13 @@ import {
   RevenuePeriodResult,
   RevenueStatisticsResult,
 } from './revenue-statistics-get.result';
+
+const vietnamDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
 
 @QueryHandler(RevenueStatisticsGetQuery)
 export class RevenueStatisticsGetQueryHandler implements IQueryHandler<
@@ -51,6 +59,8 @@ export class RevenueStatisticsGetQueryHandler implements IQueryHandler<
     const periods: RevenuePeriodResult[] = range.periods.map((period) => ({
       period,
       issuedTotal: '0',
+      rentIssuedTotal: '0',
+      serviceIssuedTotal: '0',
       invoiceCount: 0,
       collectedAmount: totals === null ? null : '0',
       refundedAmount: totals === null ? null : '0',
@@ -67,11 +77,15 @@ export class RevenueStatisticsGetQueryHandler implements IQueryHandler<
       totals?.map((total) => [total.invoiceId, total]) ?? [],
     );
     const debts: RevenueDebtResult[] = [];
+    const today = vietnamDate.format(new Date());
     for (const invoice of invoices) {
       const period = byPeriod.get(invoice.period)!;
       period.issuedTotal = (
         BigInt(period.issuedTotal) + BigInt(invoice.totalAmount)
       ).toString();
+      period.rentIssuedTotal = InvoiceDecimal.create(period.rentIssuedTotal)
+        .plus(InvoiceDecimal.create(invoice.rentAmount))
+        .toString();
       period.invoiceCount++;
       if (totals === null) continue;
       const total = byInvoice.get(invoice.invoiceId)!;
@@ -94,15 +108,23 @@ export class RevenueStatisticsGetQueryHandler implements IQueryHandler<
       else period.partialCount!++;
       if (BigInt(amounts.excessAmount) > 0n) period.overpaidCount!++;
       if (
-        invoice.period === range.debtPeriod &&
+        (query.debtScope === 'range' || invoice.period === range.debtPeriod) &&
         BigInt(amounts.outstandingAmount) > 0n
       ) {
+        const { rentAmount: _rentAmount, issuedAt, ...debt } = invoice;
         debts.push({
-          ...invoice,
+          ...debt,
+          issuedAt: issuedAt?.toISOString() ?? null,
+          isOverdue: debt.dueDate !== null && debt.dueDate < today,
           collectedAmount: amounts.collectedAmount,
           outstandingAmount: amounts.outstandingAmount,
         });
       }
+    }
+    for (const period of periods) {
+      period.serviceIssuedTotal = InvoiceDecimal.create(period.issuedTotal)
+        .minus(InvoiceDecimal.create(period.rentIssuedTotal))
+        .toString();
     }
     debts.sort((left, right) => {
       const a = BigInt(left.outstandingAmount),

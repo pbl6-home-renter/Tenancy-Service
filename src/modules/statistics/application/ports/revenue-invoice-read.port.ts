@@ -5,6 +5,11 @@ export interface RevenueInvoice {
   invoiceCode: string;
   period: string;
   totalAmount: string;
+  rentAmount: string;
+  issuedAt: Date | null;
+  dueDate: string | null;
+  tenantName: string | null;
+  tenantPhone: string | null;
   buildingId: Uuid;
   buildingName: string;
   roomId: Uuid;
