@@ -23,6 +23,7 @@ export class PaymentCollectionTotalsService implements PaymentCollectionTotalsPo
 
   async getTotals(
     invoiceIds: readonly Uuid[],
+    faceValues?: ReadonlyMap<Uuid, string>,
   ): Promise<PaymentCollectionTotals[] | null> {
     const ids = [...new Set(invoiceIds)];
     if (ids.length === 0) return [];
@@ -35,7 +36,7 @@ export class PaymentCollectionTotalsService implements PaymentCollectionTotalsPo
         const results = await Promise.all(
           batches
             .slice(start, start + CONCURRENCY)
-            .map((batch) => this.getBatch(batch)),
+            .map((batch) => this.getBatch(batch, faceValues)),
         );
         items.push(...results.flat());
       }
@@ -47,12 +48,24 @@ export class PaymentCollectionTotalsService implements PaymentCollectionTotalsPo
     }
   }
 
-  private async getBatch(ids: Uuid[]): Promise<PaymentCollectionTotals[]> {
+  private async getBatch(
+    ids: Uuid[],
+    faceValues?: ReadonlyMap<Uuid, string>,
+  ): Promise<PaymentCollectionTotals[]> {
     const response = await this.http.get<{ items: PaymentCollectionTotals[] }>(
       PeerService.PAYMENT,
       PAYMENT_COLLECTIONS_PATH,
       {
-        query: { invoiceIds: ids.join(',') },
+        query: {
+          invoiceIds: ids.join(','),
+          ...(faceValues
+            ? {
+                invoiceFaceValues: ids
+                  .map((id) => faceValues.get(id))
+                  .join(','),
+              }
+            : {}),
+        },
       },
     );
     if (
@@ -70,7 +83,10 @@ export class PaymentCollectionTotalsService implements PaymentCollectionTotalsPo
         !/^[0-9]+$/.test(item.collectedAmount) ||
         typeof item.refundedAmount !== 'string' ||
         !/^[0-9]+$/.test(item.refundedAmount) ||
-        BigInt(item.refundedAmount) > BigInt(item.collectedAmount)
+        BigInt(item.refundedAmount) > BigInt(item.collectedAmount) ||
+        (item.paidAt != null &&
+          (typeof item.paidAt !== 'string' ||
+            !Number.isFinite(Date.parse(item.paidAt))))
       )
         throw new Error('Invalid collection batch item');
     }

@@ -1,3 +1,4 @@
+import { BillingSettingTypeormEntity } from 'modules/billing-setting/infrastructure/persistence/billing-setting.typeorm-entity';
 import { memoryPostgres } from '../support/postgres-memory';
 import { AddLandlordLockStates1795834976234 } from 'database/migrations/1795834976234-AddLandlordLockStates';
 import { BuildingTypeormEntity } from 'modules/building/infrastructure/persistence/building.typeorm-entity';
@@ -60,6 +61,7 @@ describe('P13-04 landlord lock projection on PostgreSQL', () => {
       ContractTypeormEntity,
       ContractMemberTypeormEntity,
       InvoiceTypeormEntity,
+      BillingSettingTypeormEntity,
       InboxTypeormEntity,
       LandlordLockStateTypeormEntity,
     ]);

@@ -132,8 +132,9 @@ export class TypeOrmContractRepository implements ContractRepository {
     buildingId: Uuid,
     periodStart: string,
     periodEnd: string,
+    target?: { roomId?: Uuid; contractId?: Uuid },
   ): Promise<ContractEntity[]> {
-    const rows = await this.repository
+    const query = await this.repository
       .createQueryBuilder('contract')
       .innerJoin(RoomTypeormEntity, 'room', 'room.id = contract.roomId')
       .where('room.buildingId = :buildingId', { buildingId })
@@ -141,7 +142,14 @@ export class TypeOrmContractRepository implements ContractRepository {
       .andWhere('contract.isDeleted = false')
       .andWhere('contract.status = :status', { status: ContractStatus.ACTIVE })
       .andWhere('contract.startDate <= :periodEnd', { periodEnd })
-      .andWhere('contract.endDate >= :periodStart', { periodStart })
+      .andWhere('contract.endDate >= :periodStart', { periodStart });
+    if (target?.roomId)
+      query.andWhere('contract.roomId = :roomId', { roomId: target.roomId });
+    if (target?.contractId)
+      query.andWhere('contract.id = :contractId', {
+        contractId: target.contractId,
+      });
+    const rows = await query
       .orderBy('contract.roomId', 'ASC')
       .addOrderBy('contract.id', 'ASC')
       .getMany();

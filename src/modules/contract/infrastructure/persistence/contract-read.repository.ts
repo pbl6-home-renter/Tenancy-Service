@@ -171,6 +171,19 @@ export class TypeOrmContractReadRepository implements ContractReadRepository {
         status: options.filter.status,
       });
     }
+    const search = options.filter?.search?.trim();
+    if (search) {
+      query.andWhere(
+        "strpos(lower(concat_ws(' ', CAST(contract.id AS text), 'HD-' || left(CAST(contract.id AS text), 6), room.name, contract.tenantName, contract.tenantPhone)), lower(:search)) > 0",
+        { search },
+      );
+    }
+    if (options.filter?.expiringWithinDays !== undefined) {
+      query.andWhere(
+        "contract.status = 'active' AND contract.endDate BETWEEN (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AND (now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + CAST(:days AS integer)",
+        { days: options.filter.expiringWithinDays },
+      );
+    }
     if (options.filter?.tenantId) {
       query.andWhere('contract.tenantId = :tenantId', {
         tenantId: options.filter.tenantId,

@@ -23,6 +23,9 @@ jest.mock('@nestjs/swagger', () => ({
 function setup() {
   const landlord = { id: generateUuid(), name: 'Owner', phone: '0912345678' };
   const room: RoomDetailResult = {
+    createdAt: new Date('2026-11-01T00:00:00Z'),
+    effectiveRatePolicy: null,
+    effectiveBillingSetting: null,
     id: generateUuid(),
     landlordId: landlord.id,
     landlord: null,

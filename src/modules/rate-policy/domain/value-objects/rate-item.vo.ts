@@ -54,7 +54,12 @@ export class RateItem {
       input.type === RateType.ELECTRICITY
         ? [RateKind.FLAT, RateKind.TIERED, RateKind.PER_HEAD]
         : input.type === RateType.WATER
-          ? [RateKind.FLAT, RateKind.TIERED, RateKind.PER_HEAD]
+          ? [
+              RateKind.FLAT,
+              RateKind.TIERED,
+              RateKind.PER_HEAD,
+              RateKind.FIXED_PER_PERIOD,
+            ]
           : FEE_KINDS;
     if (!allowedKinds.includes(input.rateKind)) {
       throw new InvalidRateKindException();

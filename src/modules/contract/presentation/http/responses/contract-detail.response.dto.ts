@@ -64,6 +64,9 @@ export class ContractDetailResponseDto {
   @ApiProperty({ type: [String], format: 'uuid' })
   signedContractMediaIds: Uuid[];
 
+  @ApiProperty({ type: [String], format: 'uuid' })
+  addendumMediaIds: Uuid[];
+
   @ApiProperty({
     type: [String],
     description: 'Authenticated Identity media paths.',
@@ -109,6 +112,7 @@ export class ContractDetailResponseDto {
     response.vehicleCount = contract.vehicleCount;
     response.description = contract.description;
     response.signedContractMediaIds = contract.signedContractMediaIds;
+    response.addendumMediaIds = contract.addendumMediaIds;
     response.signedContractMediaUrls = contract.signedContractMediaIds.map(
       (id) => `/api/v1/media/${id}`,
     );

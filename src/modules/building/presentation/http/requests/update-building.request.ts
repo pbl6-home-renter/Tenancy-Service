@@ -1,5 +1,15 @@
 import { ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
-import { IsString, Length, ValidateIf } from 'class-validator';
+import {
+  IsInt,
+  IsObject,
+  IsOptional,
+  IsString,
+  Length,
+  Max,
+  MaxLength,
+  Min,
+  ValidateIf,
+} from 'class-validator';
 import { Uuid } from 'shared/domain/value-objects/uuid.vo';
 import { BuildingUpdateCommand } from '../../../application/commands/building-update/building-update.command';
 
@@ -29,6 +39,24 @@ export class UpdateBuildingRequest {
   @Length(1, 254)
   address?: string;
 
+  @ApiPropertyOptional({ type: Object, nullable: true })
+  @IsOptional()
+  @IsObject()
+  amenities?: Record<string, unknown> | null;
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 500 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  description?: string | null;
+
+  @ApiPropertyOptional({ type: Number, nullable: true, minimum: 1 })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  totalFloors?: number | null;
+
   static toCommand(
     request: UpdateBuildingRequest,
     buildingId: Uuid,
@@ -41,6 +69,11 @@ export class UpdateBuildingRequest {
       request.province,
       request.ward,
       request.address,
+      {
+        amenities: request.amenities,
+        description: request.description,
+        totalFloors: request.totalFloors,
+      },
     );
   }
 }

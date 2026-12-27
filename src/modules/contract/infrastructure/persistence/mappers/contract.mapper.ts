@@ -20,6 +20,7 @@ export class ContractMapper {
       activatedAt: raw.activatedAt,
       templateKey: raw.templateKey,
       signedContractMediaIds: raw.signedContractMediaIds ?? [],
+      addendumMediaIds: raw.addendumMediaIds,
       lockTerminationCycleId: raw.lockTerminationCycleId,
       handoverCompletedOn: raw.handoverCompletedOn,
       createdAt: raw.createdAt,
@@ -46,6 +47,7 @@ export class ContractMapper {
     raw.activatedAt = contract.activatedAt;
     raw.templateKey = contract.templateKey;
     raw.signedContractMediaIds = contract.signedContractMediaIds;
+    raw.addendumMediaIds = contract.addendumMediaIds;
     raw.lockTerminationCycleId = contract.lockTerminationCycleId;
     raw.handoverCompletedOn = contract.handoverCompletedOn;
     raw.createdAt = contract.createdAt;

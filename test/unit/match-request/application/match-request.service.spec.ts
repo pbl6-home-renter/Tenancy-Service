@@ -177,6 +177,7 @@ describe('match request service', () => {
       data: [
         {
           request,
+          counterpartUnavailable: false,
           requester: { id: requesterId, name: 'Tenant', avatarUrl: null },
           target: { id: targetId, name: 'Tenant', avatarUrl: null },
         },
@@ -184,7 +185,7 @@ describe('match request service', () => {
       pagination,
     });
     expect(tenants.findActive).toHaveBeenCalledWith([requesterId]);
-    expect(tenants.findByIds).toHaveBeenCalledWith([targetId]);
+    expect(tenants.findActive).toHaveBeenCalledWith([targetId]);
   });
 
   it('lists requests with locked or unavailable participants without failing the page', async () => {
@@ -203,14 +204,12 @@ describe('match request service', () => {
       hasPreviousPage: false,
     };
     pages.findPage.mockResolvedValueOnce({ data: [request], pagination });
-    tenants.findByIds.mockResolvedValueOnce(
-      new Map([
-        [
-          targetId.toLowerCase(),
-          { id: targetId, name: 'Locked Tenant', avatarUrl: null },
-        ],
-      ]),
-    );
+    const actorSummary = new Map([
+      [requesterId, { id: requesterId, name: 'Tenant', avatarUrl: null }],
+    ]);
+    tenants.findActive
+      .mockResolvedValueOnce(actorSummary)
+      .mockResolvedValueOnce(new Map());
 
     const withLocked = await service.list(requesterId, {
       pageNo: 1,
@@ -219,13 +218,15 @@ describe('match request service', () => {
     expect(withLocked.data[0]).toEqual({
       request,
       requester: { id: requesterId, name: 'Tenant', avatarUrl: null },
-      target: { id: targetId, name: 'Locked Tenant', avatarUrl: null },
+      target: { id: targetId, name: 'Unavailable user', avatarUrl: null },
+      counterpartUnavailable: true,
     });
 
     // Even when Identity has no summary at all, fall back instead of returning 404.
     pages.findPage.mockResolvedValueOnce({ data: [request], pagination });
-    tenants.findByIds.mockResolvedValueOnce(new Map());
-
+    tenants.findActive
+      .mockResolvedValueOnce(actorSummary)
+      .mockResolvedValueOnce(new Map());
     const withMissing = await service.list(requesterId, {
       pageNo: 1,
       pageSize: 20,
@@ -234,6 +235,7 @@ describe('match request service', () => {
       request,
       requester: { id: requesterId, name: 'Tenant', avatarUrl: null },
       target: { id: targetId, name: 'Unavailable user', avatarUrl: null },
+      counterpartUnavailable: true,
     });
     expect(request.status).toBe(MatchRequestStatus.PENDING);
     expect(requests.save).not.toHaveBeenCalled();

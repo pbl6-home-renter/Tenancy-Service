@@ -1,3 +1,4 @@
+import { ValidationException } from 'shared/domain/exceptions/validation.exception';
 import { Inject } from '@nestjs/common';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { BUILDING_DI_TOKEN } from 'modules/building/building.di-token';
@@ -29,6 +30,9 @@ export class InvoiceGenerateCommandHandler implements ICommandHandler<
   async execute(
     command: InvoiceGenerateCommand,
   ): Promise<InvoiceGenerateResult> {
+    if (command.roomId && command.contractId) {
+      throw new ValidationException('Select either roomId or contractId');
+    }
     const building = await this.buildings.findById(command.buildingId);
     if (!building)
       throw new InvoiceBuildingNotFoundException(command.buildingId);
@@ -43,6 +47,9 @@ export class InvoiceGenerateCommandHandler implements ICommandHandler<
       command.buildingId,
       start,
       end,
+      ...(command.roomId || command.contractId
+        ? [{ roomId: command.roomId, contractId: command.contractId }]
+        : []),
     );
     const result: InvoiceGenerateResult = {
       buildingId: command.buildingId,

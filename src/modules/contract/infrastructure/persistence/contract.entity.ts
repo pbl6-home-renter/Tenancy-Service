@@ -101,6 +101,9 @@ export class ContractTypeormEntity extends AbstractEntity {
   @Column({ type: 'uuid', array: true, default: () => "'{}'" })
   signedContractMediaIds: Uuid[];
 
+  @Column({ type: 'uuid', array: true, default: () => "'{}'" })
+  addendumMediaIds: Uuid[];
+
   // Legacy handover marker intentionally survives removal of the cycle table (no FK).
   @Column({ type: 'uuid', nullable: true })
   lockTerminationCycleId: Uuid | null;

@@ -19,6 +19,8 @@ import { RevenueStatisticsGetQuery } from '../../../application/queries/revenue-
 import { RevenueStatisticsResult } from '../../../application/queries/revenue-statistics-get/revenue-statistics-get.result';
 import { RevenueStatisticsGetRequestDto } from '../requests/revenue-statistics-get.request.dto';
 import { RevenueStatisticsResponseDto } from '../responses/revenue-statistics.response.dto';
+import { DashboardSummaryService } from '../../../infrastructure/services/dashboard-summary.service';
+import { DashboardSummaryResponseDto } from '../responses/dashboard-summary.response.dto';
 import { StatisticsResponseCodeConstant } from '../constants/statistics-response-code.constant';
 
 @ApiTags('Statistics')
@@ -26,7 +28,28 @@ import { StatisticsResponseCodeConstant } from '../constants/statistics-response
 @Roles(UserRole.LANDLORD)
 @Controller('statistics')
 export class StatisticsController {
-  constructor(private readonly queries: QueryBus) {}
+  constructor(
+    private readonly queries: QueryBus,
+    private readonly dashboard: DashboardSummaryService,
+  ) {}
+
+  @Get('dashboard-summary')
+  @AllowLocked(UserRole.LANDLORD)
+  @HttpCode(HttpStatus.OK)
+  @ResponseCode('DASHBOARD_SUMMARY_FETCHED')
+  @ApiOperation({
+    operationId: 'getDashboardSummary',
+    summary: 'Get dashboard counts for the current landlord',
+  })
+  @ApiSuccessResponse({
+    code: 'DASHBOARD_SUMMARY_FETCHED',
+    dataDto: DashboardSummaryResponseDto,
+  })
+  dashboardSummary(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<DashboardSummaryResponseDto> {
+    return this.dashboard.get(user.id);
+  }
 
   @Get('revenue')
   @AllowLocked(UserRole.LANDLORD)

@@ -16,6 +16,9 @@ export class BuildingMapper {
       reviewedBy: raw.reviewedBy,
       reviewedAt: raw.reviewedAt,
       note: raw.note,
+      amenities: raw.amenities,
+      description: raw.description,
+      totalFloors: raw.totalFloors,
       createdAt: raw.createdAt,
       updatedAt: raw.updatedAt,
       isDeleted: raw.isDeleted,
@@ -36,6 +39,9 @@ export class BuildingMapper {
     raw.reviewedBy = building.reviewedBy;
     raw.reviewedAt = building.reviewedAt;
     raw.note = building.note;
+    raw.amenities = building.amenities;
+    raw.description = building.description;
+    raw.totalFloors = building.totalFloors;
     raw.createdAt = building.createdAt;
     raw.updatedAt = building.updatedAt;
     raw.isDeleted = building.isDeleted;

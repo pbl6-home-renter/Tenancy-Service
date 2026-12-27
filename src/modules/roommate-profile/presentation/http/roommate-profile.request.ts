@@ -118,6 +118,21 @@ export class RoommateProfileSaveRequest implements RoommateProfileSaveInput {
 
 export class RoommateProfileFilter {
   @IsOptional() @IsString() @MaxLength(255) preferredArea?: string;
+  @IsOptional() @IsIn(['male', 'female', 'other']) gender?: string;
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  budgetMin?: number;
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
+  budgetMax?: number;
+  @IsOptional() @IsIn(['noSmoking', 'petFriendly']) lifestyle?:
+    'noSmoking' | 'petFriendly';
 }
 
 export class RoommateProfileSearchRequest {

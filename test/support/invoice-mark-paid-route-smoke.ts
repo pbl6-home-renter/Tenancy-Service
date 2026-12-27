@@ -5,7 +5,8 @@ import { Test } from '@nestjs/testing';
 import { Reflector } from '@nestjs/core';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 import { InvoiceController } from 'modules/invoice/presentation/http/controllers/invoice.controller';
-import { InvoiceMarkPaidCommand } from 'modules/invoice/application/commands/invoice-mark-paid/invoice-mark-paid.command';
+import { INTERNAL_HTTP_DI_TOKEN } from 'shared/application/di-tokens';
+import { PeerService } from 'shared/application/http/peer-service.enum';
 import { InvoiceDetailQuery } from 'modules/invoice/application/queries/invoice-detail/invoice-detail.query';
 import { InvoiceEntity } from 'modules/invoice/domain/entities/invoice.entity';
 import { JwtAuthGuard } from 'shared/presentation/guards/jwt-auth.guard';
@@ -41,14 +42,20 @@ async function main() {
     providers: [
       {
         provide: CommandBus,
+        useValue: {},
+      },
+      {
+        provide: INTERNAL_HTTP_DI_TOKEN.CLIENT,
         useValue: {
-          execute: async (command: unknown) => {
-            assert.ok(command instanceof InvoiceMarkPaidCommand);
-            assert.equal(command.invoiceId, invoice.id);
-            assert.equal(command.landlordId, user.id);
+          post: async (service: PeerService, path: string, body: unknown) => {
+            assert.equal(service, PeerService.PAYMENT);
+            assert.equal(
+              path,
+              `/internal/payments/invoice-collections/${invoice.id}/settle-remainder`,
+            );
+            assert.deepEqual(body, { landlordId: user.id });
             commands++;
-            invoice.markPaid(user.id);
-            return invoice;
+            return { kind: 'response', httpStatus: 204 };
           },
         },
       },
@@ -106,8 +113,8 @@ async function main() {
     const payload = await response.json();
     assert.equal(payload.statusCode, 200);
     assert.equal(payload.code, 'INVOICE_MARKED_PAID');
-    assert.equal(payload.data.invoiceStatus, 'paid');
-    assert.equal(payload.data.paidAt, invoice.paidAt!.toISOString());
+    assert.equal(payload.data.invoiceStatus, 'issued');
+    assert.equal(payload.data.paidAt, null);
     assert.equal(payload.data.issuedAt, '2026-11-01T00:00:00.000Z');
     assert.equal(payload.data.totalAmount, '100');
     assert.equal('paidBy' in payload.data, false);

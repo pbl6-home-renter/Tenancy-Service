@@ -91,14 +91,17 @@ export class InvoiceCalculatorService {
       .sort(
         (left, right) => this.priority(left.type) - this.priority(right.type),
       );
-    // Only confirmed per-head utilities waive readings. Unknown kinds retain
+    // Only confirmed non-metered utilities waive readings. Unknown kinds retain
     // READING_MISSING precedence over missing/incomplete rate configuration.
     if (
-      ([RateType.ELECTRICITY, RateType.WATER] as const).some(
-        (type) =>
-          rates.find((rate) => rate.type === type)?.rateKind !==
-            RateKind.PER_HEAD && !input.readings[type],
-      )
+      ([RateType.ELECTRICITY, RateType.WATER] as const).some((type) => {
+        const kind = rates.find((rate) => rate.type === type)?.rateKind;
+        return (
+          kind !== RateKind.PER_HEAD &&
+          !(type === RateType.WATER && kind === RateKind.FIXED_PER_PERIOD) &&
+          !input.readings[type]
+        );
+      })
     )
       return { reasonCode: InvoiceBlockReason.READING_MISSING };
     if (
@@ -161,7 +164,8 @@ export class InvoiceCalculatorService {
   ): InvoiceMeterReadingInput | null {
     if (rate.type !== RateType.ELECTRICITY && rate.type !== RateType.WATER)
       return null;
-    if (rate.rateKind === RateKind.PER_HEAD) return null;
+    if ([RateKind.PER_HEAD, RateKind.FIXED_PER_PERIOD].includes(rate.rateKind))
+      return null;
     return input.readings[rate.type] ?? null;
   }
 
@@ -170,6 +174,12 @@ export class InvoiceCalculatorService {
     input: InvoiceCalculatorInput,
   ): { quantity: InvoiceDecimal; prorate: boolean } | InvoiceCalculatorBlock {
     if (rate.type === RateType.ELECTRICITY || rate.type === RateType.WATER) {
+      if (
+        rate.type === RateType.WATER &&
+        rate.rateKind === RateKind.FIXED_PER_PERIOD
+      ) {
+        return { quantity: InvoiceDecimal.create(1), prorate: false };
+      }
       if (rate.rateKind === RateKind.PER_HEAD) {
         if (input.headCount === 0)
           return { reasonCode: InvoiceBlockReason.HEADCOUNT_ZERO };

@@ -38,7 +38,12 @@ export class RoomPublicSearchQueryHandler implements IQueryHandler<
       ...result,
       data: result.data.map((room) => ({
         ...room,
-        photoUrls: roomPhotoUrls(room.id, room.photoMediaIds, media),
+        photoUrls: roomPhotoUrls(
+          room.id,
+          room.photoMediaIds,
+          media,
+          room.buildingId,
+        ),
       })),
     };
   }

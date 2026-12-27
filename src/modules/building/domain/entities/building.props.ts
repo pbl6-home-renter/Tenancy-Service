@@ -11,11 +11,16 @@ export interface CreateBuildingProps {
   longitude: number;
 }
 
-export type UpdateBuildingProps = Partial<
-  Omit<CreateBuildingProps, 'landlordId'>
->;
+export interface BuildingDetails {
+  amenities?: Record<string, unknown> | null;
+  description?: string | null;
+  totalFloors?: number | null;
+}
 
-export interface BuildingProps extends CreateBuildingProps {
+export type UpdateBuildingProps = BuildingDetails &
+  Partial<Omit<CreateBuildingProps, 'landlordId'>>;
+
+export interface BuildingProps extends CreateBuildingProps, BuildingDetails {
   id: Uuid;
   status: BuildingStatus;
   reviewedBy: Uuid | null;

@@ -123,7 +123,7 @@ export class RoommateProfileController {
       new RoommateProfileSearchQuery(user.id, {
         pageNo: query.pageNo,
         pageSize: query.pageSize,
-        preferredArea: query.filter?.preferredArea,
+        ...query.filter,
       }),
     );
     return PaginatedResponseDto.create({

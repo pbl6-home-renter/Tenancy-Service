@@ -4,6 +4,8 @@ import { GenderPolicy } from '../../../domain/enums/gender-policy.enum';
 import { Uuid } from 'shared/domain/value-objects/uuid.vo';
 
 export interface PublicRoomFilter {
+  q?: string;
+  buildingId?: Uuid;
   province?: string;
   ward?: string;
   minPrice?: number;

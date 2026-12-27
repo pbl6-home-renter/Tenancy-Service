@@ -73,6 +73,7 @@ export class RoomCreateCommandHandler implements ICommandHandler<
         genderPolicy: command.genderPolicy,
         maxOccupancy: command.maxOccupancy,
         amenities: command.amenities,
+        photoMediaIds: command.photoMediaIds,
       });
 
       await this.roomRepository.save(room, context);

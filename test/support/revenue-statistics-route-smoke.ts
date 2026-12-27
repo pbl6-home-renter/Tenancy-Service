@@ -8,6 +8,7 @@ import { Test } from '@nestjs/testing';
 import { Reflector } from '@nestjs/core';
 import { CqrsModule } from '@nestjs/cqrs';
 import { NestExpressApplication } from '@nestjs/platform-express';
+import { DashboardSummaryService } from 'modules/statistics/infrastructure/services/dashboard-summary.service';
 import { StatisticsController } from 'modules/statistics/presentation/http/controllers/statistics.controller';
 import { RevenueStatisticsGetQueryHandler } from 'modules/statistics/application/queries/revenue-statistics-get/revenue-statistics-get.query.handler';
 import { REVENUE_INVOICE_READ } from 'modules/statistics/application/ports/revenue-invoice-read.port';
@@ -79,6 +80,7 @@ async function main() {
     controllers: [StatisticsController],
     providers: [
       RevenueStatisticsGetQueryHandler,
+      { provide: DashboardSummaryService, useValue: {} },
       {
         provide: REVENUE_INVOICE_READ,
         useValue: {

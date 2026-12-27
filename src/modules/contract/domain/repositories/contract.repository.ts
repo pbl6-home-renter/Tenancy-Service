@@ -6,6 +6,8 @@ import { ContractStatus } from '../enums/contract-status.enum';
 import { TenantPhone } from '../value-objects/tenant-phone.vo';
 
 export interface ContractListFilter {
+  search?: string;
+  expiringWithinDays?: number;
   roomId?: Uuid;
   buildingId?: Uuid;
   status?: ContractStatus;
@@ -39,6 +41,7 @@ export interface ContractRepository extends BaseRepository<ContractEntity> {
     buildingId: Uuid,
     periodStart: string,
     periodEnd: string,
+    target?: { roomId?: Uuid; contractId?: Uuid },
   ): Promise<ContractEntity[]>;
   existsActiveByRoom(
     roomId: Uuid,

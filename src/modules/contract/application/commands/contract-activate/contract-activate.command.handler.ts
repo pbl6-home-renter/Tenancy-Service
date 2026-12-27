@@ -1,3 +1,4 @@
+import { ValidationException } from 'shared/domain/exceptions/validation.exception';
 import { Inject } from '@nestjs/common';
 import { BUILDING_DI_TOKEN } from 'modules/building/building.di-token';
 import { BuildingRepository } from 'modules/building/domain/repositories/building.repository';
@@ -83,7 +84,7 @@ export class ContractActivateCommandHandler implements ICommandHandler<
       if (!snapshot) throw new ContractNotFoundException(command.contractId);
       if (snapshot.landlordId !== command.landlordId)
         throw new ContractForbiddenException();
-      // Contract phone is immutable. Lock it before the contract, as the lifecycle consumer does.
+      // Lock the phone before the contract, as the lifecycle consumer does.
       const phone =
         snapshot.tenantPhone === null
           ? null
@@ -109,6 +110,11 @@ export class ContractActivateCommandHandler implements ICommandHandler<
       if (!contract) throw new ContractNotFoundException(command.contractId);
       if (contract.landlordId !== command.landlordId) {
         throw new ContractForbiddenException();
+      }
+      if (contract.tenantPhone !== snapshot.tenantPhone) {
+        throw new ValidationException(
+          'Contract contact changed during activation; retry',
+        );
       }
       if (contract.tenantId === null && phone !== null) {
         const tenantId = await this.tenantUsers.findTenantIdByPhone(

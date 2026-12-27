@@ -15,6 +15,7 @@ import {
 } from '../../application/queries/contract-tenant-get-by-id/contract-tenant-get-by-id.result';
 import { ContractStatus } from '../../domain/enums/contract-status.enum';
 import { ContractMemberTypeormEntity } from './contract-member.entity';
+import { RoomTypeormEntity } from 'modules/room/infrastructure/persistence/room.typeorm-entity';
 import { ContractTypeormEntity } from './contract.entity';
 
 type ContractTenantPageRow = { totalItems: number } & {
@@ -22,9 +23,13 @@ type ContractTenantPageRow = { totalItems: number } & {
 };
 
 type ContractTenantMembershipRow = ContractTenantListResult &
-  Omit<ContractTenantMembershipResult, 'contractMemberId' | 'tenantName'> & {
+  Omit<
+    ContractTenantMembershipResult,
+    'contractMemberId' | 'tenantName' | 'tenantPhone'
+  > & {
     memberId: Uuid;
     memberName: string | null;
+    memberPhone: string | null;
   };
 
 @Injectable()
@@ -47,6 +52,31 @@ export class TypeOrmContractTenantReadQuery implements ContractTenantReadPort {
       .where('tenant.scope = :scope', {
         scope: options.filter?.scope ?? 'current',
       });
+    const filter = options.filter;
+    if (filter?.buildingId || filter?.roomId || filter?.search?.trim()) {
+      const matches = this.repository.manager
+        .createQueryBuilder()
+        .select('1')
+        .from('eligible', 'candidate')
+        .where('candidate.group_key = tenant.group_key');
+      if (filter.buildingId)
+        matches.andWhere('candidate.building_id = :buildingId', {
+          buildingId: filter.buildingId,
+        });
+      if (filter.roomId)
+        matches.andWhere('candidate.room_id = :roomId', {
+          roomId: filter.roomId,
+        });
+      if (filter.search?.trim())
+        matches.andWhere(
+          "strpos(lower(concat_ws(' ', candidate.tenant_name, candidate.tenant_phone)), lower(:search)) > 0",
+          { search: filter.search.trim() },
+        );
+      filtered.andWhere(
+        'EXISTS (' + matches.getQuery() + ')',
+        matches.getParameters(),
+      );
+    }
     const page = filtered
       .clone()
       .orderBy('tenant."tenantName"', order, 'NULLS LAST')
@@ -129,7 +159,7 @@ export class TypeOrmContractTenantReadQuery implements ContractTenantReadPort {
       .addSelect("to_char(member.left_at, 'YYYY-MM-DD')", 'leftAt')
       .addSelect('member.is_current', 'isCurrent')
       .addSelect('member.tenant_name', 'memberName')
-      .addSelect('member.tenant_phone', 'tenantPhone')
+      .addSelect('member.tenant_phone', 'memberPhone')
       .from('summary', 'summary')
       .innerJoin('group_members', 'member', 'TRUE')
       .orderBy('member.joined_at', 'ASC')
@@ -147,7 +177,7 @@ export class TypeOrmContractTenantReadQuery implements ContractTenantReadPort {
         leftAt: row.leftAt,
         isCurrent: row.isCurrent,
         tenantName: row.memberName,
-        tenantPhone: row.tenantPhone,
+        tenantPhone: row.memberPhone,
       })),
     };
   }
@@ -161,7 +191,10 @@ export class TypeOrmContractTenantReadQuery implements ContractTenantReadPort {
           'contract',
           'contract.id = member.contractId',
         )
+        .leftJoin(RoomTypeormEntity, 'room', 'room.id = contract.roomId')
         .select('member.id', 'id')
+        .addSelect('room.name', 'room_name')
+        .addSelect('room.buildingId', 'building_id')
         .addSelect('member.contractId', 'contract_id')
         .addSelect('member.tenantId', 'tenant_id')
         .addSelect('member.joinedAt', 'joined_at')
@@ -206,6 +239,15 @@ export class TypeOrmContractTenantReadQuery implements ContractTenantReadPort {
         '(array_agg(member.tenant_name ORDER BY member.joined_at, member.id) FILTER (WHERE member.tenant_name IS NOT NULL))[1]',
         'tenantName',
       )
+      .addSelect('member.group_key', 'group_key')
+      .addSelect(
+        '(array_agg(member.tenant_phone ORDER BY member.is_current DESC, member.joined_at DESC, member.id) FILTER (WHERE member.tenant_phone IS NOT NULL))[1]',
+        'tenantPhone',
+      )
+      .addSelect(
+        '(array_agg(member.room_name ORDER BY member.joined_at DESC, member.id) FILTER (WHERE member.is_current AND member.room_name IS NOT NULL))[1]',
+        'currentRoomName',
+      )
       .addSelect('bool_or(member.tenant_id IS NOT NULL)', 'isLinked')
       .addSelect(
         "CASE WHEN bool_or(member.is_current) THEN 'current' ELSE 'history' END",
@@ -220,6 +262,8 @@ export class TypeOrmContractTenantReadQuery implements ContractTenantReadPort {
     return {
       contractMemberId: row.contractMemberId,
       tenantName: row.tenantName,
+      tenantPhone: row.tenantPhone,
+      currentRoomName: row.currentRoomName,
       isLinked: row.isLinked,
       scope: row.scope,
       contractCount: row.contractCount,

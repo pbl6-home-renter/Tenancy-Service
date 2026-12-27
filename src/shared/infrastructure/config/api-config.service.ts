@@ -160,6 +160,11 @@ export class ApiConfigService {
         'PAYMENT_SERVICE_URL',
         '',
       ).trim(),
+      communityUrl: getConfigString(
+        this.configService,
+        'COMMUNITY_SERVICE_URL',
+        '',
+      ).trim(),
       timeoutMs: getConfigNumber(
         this.configService,
         'INTERNAL_HTTP_TIMEOUT_MS',

@@ -34,6 +34,8 @@ import { MEDIA_LOOKUP_PORT } from 'modules/media/application/ports/media-lookup.
 import { IdentityMediaLookupService } from 'modules/media/infrastructure/services/identity-media-lookup.service';
 import { IdentityBuildingNotificationRecipientReader } from './infrastructure/services/identity-building-notification-recipient.reader';
 
+import { PublicBuildingListingService } from './infrastructure/services/public-building-listing.service';
+
 const commandHandlers = [
   BuildingApproveCommandHandler,
   BuildingRejectCommandHandler,
@@ -78,6 +80,7 @@ const queryHandlers = [
       provide: BUILDING_DI_TOKEN.ACTIVE_CONTRACT_CHECKER,
       useClass: TypeOrmBuildingActiveContractChecker,
     },
+    PublicBuildingListingService,
     ...commandHandlers,
     ...queryHandlers,
     { provide: MEDIA_LOOKUP_PORT, useClass: IdentityMediaLookupService },

@@ -7,12 +7,15 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  Length,
   Min,
   Validate,
   ValidateNested,
   ValidatorConstraint,
   ValidatorConstraintInterface,
 } from 'class-validator';
+import { IsUuid } from 'shared/presentation/validators/is-uuid.decorator';
+import { Uuid } from 'shared/domain/value-objects/uuid.vo';
 import { OffsetPaginationQueryRequestDto } from 'shared/presentation/pagination/offset-pagination.request.dto';
 import { GenderPolicy } from '../../../domain/enums/gender-policy.enum';
 import { RoomPublicSearchQuery } from '../../../application/queries/room-public-search/room-public-search.query';
@@ -38,6 +41,16 @@ class PublicRoomPriceRangeConstraint implements ValidatorConstraintInterface {
 }
 
 export class PublicRoomFilterRequest implements PublicRoomFilter {
+  @ApiPropertyOptional({ maxLength: 200 })
+  @IsOptional()
+  @IsString()
+  @Length(1, 200)
+  q?: string;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOptional()
+  @IsUuid()
+  buildingId?: Uuid;
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

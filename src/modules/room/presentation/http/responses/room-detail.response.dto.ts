@@ -22,6 +22,12 @@ export class RoomDetailResponseDto {
   @ApiProperty({ type: [String], format: 'uuid' })
   photoMediaIds: string[];
 
+  @ApiProperty({ format: 'date-time' })
+  createdAt: Date;
+
+  @ApiProperty()
+  isFavorited: boolean;
+
   @ApiProperty({ format: 'uuid' })
   buildingId: string;
 
@@ -104,12 +110,20 @@ export class RoomDetailResponseDto {
     water: string;
   } | null = null;
 
+  @ApiProperty({ type: Object, nullable: true })
+  effectiveRatePolicy: RoomDetailResult['effectiveRatePolicy'];
+
+  @ApiProperty({ type: Object, nullable: true })
+  effectiveBillingSetting: RoomDetailResult['effectiveBillingSetting'];
+
   static fromReadModel(room: RoomDetailResult): RoomDetailResponseDto {
     if (!room.landlord)
       throw new Error('Room detail requires resolved landlord contact');
     const response = new RoomDetailResponseDto();
     response.id = room.id;
     response.photoMediaIds = room.photoMediaIds;
+    response.createdAt = room.createdAt;
+    response.isFavorited = room.isFavorited;
     response.buildingId = room.buildingId;
     response.buildingName = room.buildingName;
     response.address = room.address;
@@ -128,7 +142,9 @@ export class RoomDetailResponseDto {
     response.photoUrls = room.photoUrls;
     response.landlord = room.landlord;
     // TODO(contract): Populate the active contract and current contract members.
-    // TODO(billing): Populate the latest meter readings and effective rate policy.
+    response.effectiveRatePolicy = room.effectiveRatePolicy;
+    response.effectiveBillingSetting = room.effectiveBillingSetting;
+    // TODO(billing): Populate the latest meter readings.
     return response;
   }
 }

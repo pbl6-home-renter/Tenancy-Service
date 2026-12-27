@@ -144,7 +144,9 @@ export class MatchRequestService {
       [actorId.toLowerCase(), actor],
     ]);
     if (participantIds.length > 0) {
-      for (const [id, tenant] of await this.tenants.findByIds(participantIds)) {
+      for (const [id, tenant] of await this.tenants.findActive(
+        participantIds,
+      )) {
         participants.set(id.toLowerCase(), tenant);
       }
     }
@@ -158,7 +160,14 @@ export class MatchRequestService {
         const target =
           participants.get(request.targetId.toLowerCase()) ??
           this.unavailableParticipant(request.targetId);
-        return { request, requester, target };
+        return {
+          request,
+          requester,
+          target,
+          counterpartUnavailable:
+            !participants.has(request.requesterId.toLowerCase()) ||
+            !participants.has(request.targetId.toLowerCase()),
+        };
       }),
     };
   }

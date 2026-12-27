@@ -55,4 +55,13 @@ export class BuildingTypeormEntity extends AbstractEntity {
 
   @Column({ type: 'text', nullable: true })
   note: string | null;
+
+  @Column({ type: 'jsonb', nullable: true })
+  amenities: Record<string, unknown> | null;
+
+  @Column({ type: 'text', nullable: true })
+  description: string | null;
+
+  @Column({ type: 'integer', nullable: true })
+  totalFloors: number | null;
 }

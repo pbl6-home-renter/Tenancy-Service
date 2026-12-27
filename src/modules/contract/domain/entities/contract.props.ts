@@ -21,6 +21,7 @@ export interface ContractProps extends CreateContractProps {
   activatedAt: Date | null;
   templateKey?: string | null;
   signedContractMediaIds?: Uuid[];
+  addendumMediaIds?: Uuid[];
   lockTerminationCycleId?: Uuid | null;
   handoverCompletedOn?: string | null;
   createdAt: Date;
@@ -28,7 +29,8 @@ export interface ContractProps extends CreateContractProps {
   isDeleted: boolean;
 }
 
-export interface UpdateContractProps {
-  description?: string | null;
-  vehicleCount?: number | null;
-}
+export type UpdateContractProps = Partial<
+  Omit<CreateContractProps, 'landlordId' | 'roomId' | 'tenantId'> & {
+    description: string | null;
+  }
+>;

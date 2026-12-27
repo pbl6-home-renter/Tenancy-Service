@@ -46,6 +46,12 @@ export class MyBuildingDetailResponseDto {
   @ApiPropertyOptional({ type: Object, nullable: true })
   amenities: Record<string, unknown> | null;
 
+  @ApiProperty({ type: String, nullable: true })
+  description: string | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  totalFloors: number | null;
+
   @ApiPropertyOptional({
     type: [String],
     items: { type: 'string', format: 'uri' },
@@ -99,8 +105,9 @@ export class MyBuildingDetailResponseDto {
     dto.occupancyRate = formatOccupancyRate(stats);
     dto.status = entity.status;
     dto.reviewNote = entity.note;
-    // TODO(building): Expose amenities and totalFloors when the domain supports them.
-    dto.amenities = null;
+    dto.amenities = entity.amenities;
+    dto.description = entity.description;
+    dto.totalFloors = entity.totalFloors;
     // TODO(media): Resolve ownership certificates after the media integration.
     dto.ownershipCertificateUrls = [];
     dto.ownershipCertificateMediaIds = [];

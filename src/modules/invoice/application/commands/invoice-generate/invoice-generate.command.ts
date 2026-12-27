@@ -7,5 +7,7 @@ export class InvoiceGenerateCommand implements ICommand {
     readonly landlordId: Uuid,
     readonly buildingId: Uuid,
     readonly period: ReadingPeriod,
+    readonly roomId?: Uuid,
+    readonly contractId?: Uuid,
   ) {}
 }

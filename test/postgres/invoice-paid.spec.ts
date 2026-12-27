@@ -1,3 +1,4 @@
+import { BillingSettingTypeormEntity } from 'modules/billing-setting/infrastructure/persistence/billing-setting.typeorm-entity';
 import { AddInvoiceIssuedTenantSnapshot1796051033583 } from 'database/migrations/1796051033583-AddInvoiceIssuedTenantSnapshot';
 import { AddInvoiceRentSnapshot1796286894952 } from 'database/migrations/1796286894952-AddInvoiceRentSnapshot';
 import { memoryPostgres } from '../support/postgres-memory';
@@ -64,6 +65,7 @@ describe('P13-07 migration and invoice queries on disposable PostgreSQL', () => 
       ContractMemberTypeormEntity,
       LandlordLockStateTypeormEntity,
       InvoiceTypeormEntity,
+      BillingSettingTypeormEntity,
       MeterReadingTypeormEntity,
       OutboxTypeormEntity,
     ]);

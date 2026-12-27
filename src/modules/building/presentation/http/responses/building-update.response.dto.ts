@@ -21,6 +21,15 @@ export class BuildingUpdateResponseDto {
   @ApiProperty({ enum: BuildingStatus })
   status: BuildingStatus;
 
+  @ApiProperty({ type: Object, nullable: true })
+  amenities: Record<string, unknown> | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  description: string | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  totalFloors: number | null;
+
   static fromDomain(entity: BuildingEntity): BuildingUpdateResponseDto {
     const dto = new BuildingUpdateResponseDto();
     dto.id = entity.id;
@@ -29,6 +38,9 @@ export class BuildingUpdateResponseDto {
     dto.ward = entity.ward;
     dto.address = entity.address;
     dto.status = entity.status;
+    dto.amenities = entity.amenities;
+    dto.description = entity.description;
+    dto.totalFloors = entity.totalFloors;
     return dto;
   }
 }

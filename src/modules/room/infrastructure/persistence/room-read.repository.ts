@@ -15,6 +15,8 @@ import type {
   RoomDetailResult,
 } from '../../application/queries/room-get-detail/room-get-detail.result';
 import { RoomTypeormEntity } from './room.typeorm-entity';
+import { BillingSettingTypeormEntity } from 'modules/billing-setting/infrastructure/persistence/billing-setting.typeorm-entity';
+import { RatePolicyTypeormEntity } from 'modules/rate-policy/infrastructure/persistence/rate-policy.typeorm-entity';
 import { FavoriteRoomTypeormEntity } from './favorite-room.typeorm-entity';
 
 export interface RoomReadRepository {
@@ -24,7 +26,7 @@ export interface RoomReadRepository {
     favoritesOnly?: boolean,
   ): Promise<PaginatedResult<RoomPublicSearchResult>>;
   findDetailAccessById(id: Uuid): Promise<RoomDetailAccessResult | null>;
-  findDetailById(id: Uuid): Promise<RoomDetailResult | null>;
+  findDetailById(id: Uuid, viewerId?: Uuid): Promise<RoomDetailResult | null>;
 }
 
 type PublicRoomRaw = Omit<
@@ -36,6 +38,9 @@ type PublicRoomRaw = Omit<
 };
 
 interface RoomDetailRaw extends PublicRoomRaw {
+  createdAt: Date;
+  effectiveRatePolicy: RoomDetailResult['effectiveRatePolicy'];
+  effectiveBillingSetting: RoomDetailResult['effectiveBillingSetting'];
   buildingStatus: BuildingStatus | null;
   buildingIsDeleted: boolean | null;
   landlordId: Uuid;
@@ -99,6 +104,24 @@ export class TypeOrmRoomReadRepository implements RoomReadRepository {
       if (favoritesOnly) query.andWhere('1 = 0');
     }
 
+    if (options.filter?.buildingId) {
+      query.andWhere('building.id = :buildingId', {
+        buildingId: options.filter.buildingId,
+      });
+    }
+    const search = options.filter?.q?.trim();
+    if (search) {
+      query.andWhere(
+        "strpos(regexp_replace(replace(lower(normalize(concat_ws(' ', room.name, building.name, building.address, building.ward, building.province), NFD)), 'đ', 'd'), '[\u0300-\u036f]', '', 'g'), :search) > 0",
+        {
+          search: search
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/\p{M}/gu, '')
+            .replaceAll('đ', 'd'),
+        },
+      );
+    }
     if (options.filter?.province !== undefined) {
       query.andWhere('building.province = :province', {
         province: options.filter.province,
@@ -181,8 +204,11 @@ export class TypeOrmRoomReadRepository implements RoomReadRepository {
     return row ?? null;
   }
 
-  async findDetailById(id: Uuid): Promise<RoomDetailResult | null> {
-    const row = await this.roomRepository
+  async findDetailById(
+    id: Uuid,
+    viewerId?: Uuid,
+  ): Promise<RoomDetailResult | null> {
+    const query = this.roomRepository
       .createQueryBuilder('room')
       .leftJoin(
         BuildingTypeormEntity,
@@ -190,6 +216,35 @@ export class TypeOrmRoomReadRepository implements RoomReadRepository {
         'building.id = room.buildingId',
       )
       .select('room.id', 'id')
+      .leftJoin(
+        RatePolicyTypeormEntity,
+        'roomRate',
+        "roomRate.roomId = room.id AND roomRate.landlordId = room.landlordId AND roomRate.scope = 'room' AND roomRate.isActive AND NOT roomRate.isDeleted",
+      )
+      .leftJoin(
+        RatePolicyTypeormEntity,
+        'buildingRate',
+        "buildingRate.buildingId = room.buildingId AND buildingRate.landlordId = room.landlordId AND buildingRate.scope = 'building' AND buildingRate.isActive AND NOT buildingRate.isDeleted",
+      )
+      .leftJoin(
+        BillingSettingTypeormEntity,
+        'roomBilling',
+        "roomBilling.roomId = room.id AND roomBilling.landlordId = room.landlordId AND roomBilling.scope = 'room' AND roomBilling.isActive AND NOT roomBilling.isDeleted",
+      )
+      .leftJoin(
+        BillingSettingTypeormEntity,
+        'buildingBilling',
+        "buildingBilling.buildingId = room.buildingId AND buildingBilling.landlordId = room.landlordId AND buildingBilling.scope = 'building' AND buildingBilling.isActive AND NOT buildingBilling.isDeleted",
+      )
+      .addSelect('room.createdAt', 'createdAt')
+      .addSelect(
+        "CASE WHEN roomRate.id IS NOT NULL THEN json_build_object('source', 'room', 'rates', roomRate.rates) WHEN buildingRate.id IS NOT NULL THEN json_build_object('source', 'building', 'rates', buildingRate.rates) END",
+        'effectiveRatePolicy',
+      )
+      .addSelect(
+        "CASE WHEN roomBilling.id IS NOT NULL THEN json_build_object('source', 'room', 'paymentDueDay', roomBilling.paymentDueDay, 'remindDay', roomBilling.remindDay, 'botEnabled', roomBilling.botEnabled) WHEN buildingBilling.id IS NOT NULL THEN json_build_object('source', 'building', 'paymentDueDay', buildingBilling.paymentDueDay, 'remindDay', buildingBilling.remindDay, 'botEnabled', buildingBilling.botEnabled) END",
+        'effectiveBillingSetting',
+      )
       .addSelect('room.photoMediaIds', 'photoMediaIds')
       .addSelect('room.buildingId', 'buildingId')
       .addSelect('building.name', 'buildingName')
@@ -210,15 +265,26 @@ export class TypeOrmRoomReadRepository implements RoomReadRepository {
       .addSelect('room.genderPolicy', 'genderPolicy')
       .addSelect('room.amenities', 'amenities')
       .where('room.id = :id', { id })
-      .andWhere('room.isDeleted = false')
-      .getRawOne<RoomDetailRaw>();
+      .andWhere('room.isDeleted = false');
+    if (viewerId) {
+      query
+        .leftJoin(
+          FavoriteRoomTypeormEntity,
+          'favorite',
+          'favorite.roomId = room.id AND favorite.tenantId = :viewerId',
+          { viewerId },
+        )
+        .addSelect('favorite.roomId IS NOT NULL', 'isFavorited');
+    } else {
+      query.addSelect('false', 'isFavorited');
+    }
+    const row = await query.getRawOne<RoomDetailRaw>();
 
     if (!row || row.buildingName === null) return null;
 
     return {
       ...row,
       photoUrls: [],
-      isFavorited: false,
       landlord: null,
       buildingName: row.buildingName,
       area: row.area === null ? null : String(row.area),

@@ -46,7 +46,12 @@ export class BuildingUpdateCommandHandler implements ICommandHandler<
           command.landlordId,
         );
       }
-      if (building.status === BuildingStatus.APPROVED) {
+      if (
+        building.status === BuildingStatus.APPROVED &&
+        [command.name, command.address, command.ward, command.province].some(
+          (value) => value !== undefined,
+        )
+      ) {
         throw new ApprovedBuildingLockedException(command.buildingId);
       }
 
@@ -68,6 +73,7 @@ export class BuildingUpdateCommandHandler implements ICommandHandler<
         province: command.province,
         ward: command.ward,
         address: command.address,
+        ...command.details,
         ...coordinates,
       });
       await this.buildingRepository.save(building, context);
